@@ -10,7 +10,9 @@ import { checkInAction, checkOutAction, noShowBoardingAction } from "../../_acti
 import { CheckInForm } from "./check-in-form";
 
 export default async function BoardingPage({ searchParams }: { searchParams: Promise<{ date?: string; booking?: string; ok?: string; error?: string }> }) {
-  const user = await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser("BOARDING");
+  const money = can(user, "VIEW_MONEY");
+  const amount = (n: number) => (money ? tk(n) : "Balance");
   const sp = await searchParams;
   const today = toDhakaDate(new Date());
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : today;
@@ -80,7 +82,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
                     className={`flex flex-col gap-1 rounded-[10px] px-3.5 py-3 text-ink no-underline hover:text-ink ${on ? "border-2 border-lake bg-lake-faint" : "border border-field"}`}>
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-[15px] font-semibold">{b.leadGuest.name}</span>
-                      {b.status === "CHECKED_IN" ? <Chip tone="lake">Checked in</Chip> : b.outstanding > 0 ? <Chip tone="amber">{tk(b.outstanding)} due</Chip> : <Chip tone="leaf">Paid</Chip>}
+                      {b.status === "CHECKED_IN" ? <Chip tone="lake">Checked in</Chip> : b.outstanding > 0 ? <Chip tone="amber">{money ? `${tk(b.outstanding)} due` : "Payment due"}</Chip> : <Chip tone="leaf">Paid</Chip>}
                     </span>
                     <span className="text-[13px] text-ink-2">{b.reference} · {b.type === "FULL_BOAT" ? "Full boat" : b.nights.map((n) => n.cabin.name).join(", ")} · {plural(b.guests.length, "guest")}</span>
                     <span className={`text-xs font-semibold ${b.idsRecorded >= b.adults ? "text-leaf-ink" : "text-amber-ink"}`}>{b.idsRecorded} of {b.adults} NIDs recorded</span>
@@ -100,7 +102,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
                   <div className="eyebrow">Check-in</div>
                   <h2 id="ci-h" className="mt-0.5 font-display text-2xl font-semibold">{selected.leadGuest.name} · {plural(selected.guests.length, "guest")}</h2>
                 </div>
-                {can(user.role, "MANAGE_BOOKINGS") && selected.status !== "CHECKED_IN" && (
+                {can(user, "BOOKINGS_APPROVE") && selected.status !== "CHECKED_IN" && (
                   <form action={noShowBoardingAction.bind(null, selected.id)}>
                     <input type="hidden" name="back" value={back} />
                     <button className="btn-danger">Mark no-show</button>
@@ -115,14 +117,14 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
               ) : selected.outstanding > 0 ? (
                 <div className="m-5 flex flex-col gap-2 rounded-xl bg-amber-soft p-4 text-[#5E3905]">
                   <div className="font-semibold">Can&apos;t check in yet</div>
-                  <p className="text-[13px] leading-[19px]">{tk(selected.outstanding)} is not verified. Check-in unlocks once the whole bill is paid.</p>
-                  <a href={`/admin/bookings/${selected.id}`} className="text-[13px] font-semibold text-[#5E3905]">Record payment →</a>
+                  <p className="text-[13px] leading-[19px]">{amount(selected.outstanding)} is not verified. Check-in unlocks once the whole bill is paid.</p>
+                  {can(user, "PAYMENTS") ? <a href={`/admin/bookings/${selected.id}`} className="text-[13px] font-semibold text-[#5E3905]">Record payment →</a> : <span className="text-[13px] font-semibold">Ask an admin to record the payment.</span>}
                 </div>
               ) : (
                 <CheckInForm
                   action={checkInAction.bind(null, selected.id)}
                   back={back}
-                  paid={tk(selected.paidAmount)}
+                  paid={money ? tk(selected.paidAmount) : "Payment"}
                   adultsBooked={selected.adults}
                   cabins={selected.type === "FULL_BOAT" ? ["Whole boat", ...selected.nights.map((n) => n.cabin.name)] : selected.nights.map((n) => n.cabin.name)}
                   lead={{ name: selected.leadGuest.name, nid: decryptField(selected.leadGuest.nid) ?? "" }}

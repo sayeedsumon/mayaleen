@@ -9,18 +9,19 @@ import { invoiceDetail, invoicesList } from "@/server/queries";
 import { reviseInvoiceAction } from "../../_actions/money";
 import { toDhakaLocal } from "../../_lib/form";
 import { InvoiceEditor } from "./editor";
+import { DeleteButton } from "../../_lib/delete-button";
 
 type SP = { id?: string; f?: string; q?: string; ok?: string; error?: string };
 
 export default async function InvoicesPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const user = await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser("VIEW_MONEY");
   const sp = await searchParams;
   const filter = (["open", "paid", "all"].includes(sp.f ?? "") ? sp.f : "open") as "open" | "paid" | "all";
   const list = await invoicesList(filter, sp.q);
   const chosenId = sp.id ?? list.rows[0]?.id;
   const inv = chosenId ? await invoiceDetail(chosenId) : null;
   const cfg = await loadPricingConfig(prisma);
-  const manage = can(user.role, "MANAGE_BOOKINGS");
+  const manage = can(user, "BOOKINGS_APPROVE");
   const qs = (extra: Record<string, string>) => new URLSearchParams({ f: filter, ...(sp.q ? { q: sp.q } : {}), ...extra }).toString();
   const editable = inv && inv.status === "ISSUED" && !["REJECTED", "EXPIRED", "CANCELLED", "NO_SHOW", "COMPLETED"].includes(inv.booking.status);
 
@@ -71,6 +72,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   <h2 id="ed-h" className="font-display text-2xl font-semibold">{inv.number}</h2>
                   <Chip tone={inv.status === "ISSUED" ? "sky" : "sand"}>Revision {inv.revision}{inv.status !== "ISSUED" ? ` · ${inv.status.toLowerCase()}` : ""}</Chip>
                 </div>
+                {can(user, "DELETE") && <div className="mt-2"><DeleteButton entity="Invoice" id={inv.id} what={`invoice ${inv.number} revision ${inv.revision}`} back={`/admin/invoices?id=${inv.id}`} after="/admin/invoices" small /></div>}
                 <div className="mt-1 text-[13px] text-ink-2">
                   {inv.booking.leadGuest.name} · <a href={`/admin/bookings/${inv.bookingId}`}>{inv.booking.reference}</a> · {fmtDate(inv.booking.tripDate)} · {inv.booking.type === "FULL_BOAT" ? "full boat" : "shared"} · {inv.booking.guests.length} guests
                 </div>

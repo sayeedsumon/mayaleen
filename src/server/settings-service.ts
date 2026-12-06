@@ -1,16 +1,16 @@
-import type { DayType, PackageType, Prisma, Role } from "@prisma/client";
+import type { DayType, PackageType, Prisma } from "@prisma/client";
+import { writeAudit } from "./audit";
 import { RuleError, toDhakaDate } from "@/domain";
 import { dbDate } from "./config";
 import { prisma } from "./db";
 import { hashPassword, verifyPassword } from "./auth/password";
 import { newTotpSecret, verifyTotp } from "./auth/totp";
+import { ALL_CAPS } from "./auth/permissions";
 
 type Tx = Prisma.TransactionClient;
 
 async function log(tx: Tx | typeof prisma, entity: string, entityId: string, action: string, actor: string, after?: unknown, reason?: string) {
-  await tx.auditLog.create({
-    data: { entity, entityId, action, actor, after: after as Prisma.InputJsonValue | undefined, reason },
-  });
+  await writeAudit(tx, { entity, entityId, action, actor, after, reason });
 }
 
 const PACKAGES: PackageType[] = ["SHARED", "FULL_BOAT", "FULL_BOAT_FOOD"];
@@ -170,32 +170,65 @@ export async function saveRules(input: RulesInput, actor: string, now = new Date
 
 const MOBILE = /^01[3-9]\d{8}$/;
 
-export async function createStaff(input: { name: string; mobile: string; role: Role; password: string }, actor: string) {
+export async function createStaff(input: { name: string; mobile: string; roleId: string; password: string }, actor: string) {
   if (!input.name.trim()) throw new RuleError("STAFF_NAME", "Enter a name");
   if (!MOBILE.test(input.mobile)) throw new RuleError("BAD_MOBILE", "Enter an 11-digit mobile like 01712345678");
   if (input.password.length < 10) throw new RuleError("WEAK_PASSWORD", "Password must be at least 10 characters");
   if (await prisma.user.findUnique({ where: { mobile: input.mobile } })) {
     throw new RuleError("DUPLICATE", "Someone already uses that mobile number");
   }
+  const role = await prisma.adminRole.findUnique({ where: { id: input.roleId } });
+  if (!role) throw new RuleError("BAD_ROLE", "Choose an admin type");
   const u = await prisma.user.create({
-    data: { name: input.name.trim(), mobile: input.mobile, role: input.role, pwHash: hashPassword(input.password) },
+    data: { name: input.name.trim(), mobile: input.mobile, roleId: role.id, pwHash: hashPassword(input.password) },
   });
-  await log(prisma, "User", u.id, "STAFF_CREATED", actor, { name: u.name, role: u.role });
+  await log(prisma, "User", u.id, "STAFF_CREATED", actor, { name: u.name, mobile: u.mobile, adminType: role.name });
   return u;
 }
 
-export async function updateStaff(id: string, input: { role: Role; active: boolean }, actor: string) {
-  if (id === actor && (!input.active || input.role !== "ADMIN")) {
-    throw new RuleError("SELF_LOCKOUT", "You cannot remove your own owner access");
+const SUPER = "SUPER_ADMIN";
+
+/** Keeps at least one active Super Admin, and stops you removing your own Super Admin access. */
+export async function updateStaff(id: string, input: { name?: string; roleId: string; active: boolean }, actor: string) {
+  const [target, role] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { id }, include: { adminRole: true } }),
+    prisma.adminRole.findUnique({ where: { id: input.roleId } }),
+  ]);
+  if (!role) throw new RuleError("BAD_ROLE", "Choose an admin type");
+  const losesSuper = target.adminRole.key === SUPER && (role.key !== SUPER || !input.active);
+  if (id === actor && losesSuper) throw new RuleError("SELF_LOCKOUT", "You cannot remove your own Super Admin access");
+  if (losesSuper) {
+    const others = await prisma.user.count({ where: { adminRole: { key: SUPER }, active: true, id: { not: id } } });
+    if (others === 0) throw new RuleError("LAST_ADMIN", "Keep at least one active Super Admin");
   }
-  if (!input.active || input.role !== "ADMIN") {
-    const otherAdmins = await prisma.user.count({ where: { role: "ADMIN", active: true, id: { not: id } } });
-    const target = await prisma.user.findUniqueOrThrow({ where: { id } });
-    if (target.role === "ADMIN" && otherAdmins === 0) throw new RuleError("LAST_ADMIN", "Keep at least one active owner");
-  }
-  const u = await prisma.user.update({ where: { id }, data: input });
-  await log(prisma, "User", id, "STAFF_UPDATED", actor, input);
+  const data = { roleId: role.id, active: input.active, ...(input.name?.trim() && { name: input.name.trim() }) };
+  const u = await prisma.user.update({ where: { id }, data });
+  await log(prisma, "User", id, "STAFF_UPDATED", actor, {
+    before: { name: target.name, adminType: target.adminRole.name, active: target.active },
+    after: { name: u.name, adminType: role.name, active: u.active },
+  });
   return u;
+}
+
+// ---------- Admin types (Super Admin only) ----------
+
+export async function saveAdminRole(input: { id?: string; name: string; description: string; capabilities: string[] }, actor: string) {
+  const name = input.name.trim();
+  if (!name) throw new RuleError("ROLE_NAME", "Give the admin type a name");
+  const valid = new Set<string>(ALL_CAPS);
+  const caps = [...new Set(input.capabilities.filter((c) => valid.has(c)))];
+  const clash = await prisma.adminRole.findFirst({ where: { name: { equals: name, mode: "insensitive" }, ...(input.id && { id: { not: input.id } }) } });
+  if (clash) throw new RuleError("DUPLICATE", "Another admin type already has that name");
+  if (input.id) {
+    const before = await prisma.adminRole.findUniqueOrThrow({ where: { id: input.id } });
+    if (before.key === SUPER) throw new RuleError("LOCKED", "Super Admin always has every permission and cannot be changed");
+    const r = await prisma.adminRole.update({ where: { id: input.id }, data: { name, description: input.description.trim(), capabilities: caps } });
+    await log(prisma, "AdminRole", r.id, "ADMIN_TYPE_UPDATED", actor, { before: { name: before.name, capabilities: before.capabilities }, after: { name, capabilities: caps } });
+    return r;
+  }
+  const r = await prisma.adminRole.create({ data: { name, description: input.description.trim(), capabilities: caps } });
+  await log(prisma, "AdminRole", r.id, "ADMIN_TYPE_CREATED", actor, { name, capabilities: caps });
+  return r;
 }
 
 export async function resetStaffPassword(id: string, password: string, actor: string) {

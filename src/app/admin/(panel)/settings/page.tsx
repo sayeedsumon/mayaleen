@@ -4,5 +4,5 @@ import { can } from "@/server/auth/permissions";
 
 export default async function SettingsIndex() {
   const user = await requireUser();
-  redirect(can(user.role, "ADMIN_SETTINGS") ? "/admin/settings/rates" : "/admin/settings/account");
+  redirect(can(user, "SETTINGS") ? "/admin/settings/rates" : can(user, "STAFF") ? "/admin/settings/staff" : "/admin/settings/account");
 }

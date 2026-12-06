@@ -14,7 +14,7 @@ function finish(path: string, msg: string): never {
 }
 
 export async function verifyPaymentAction(paymentId: string, form: FormData) {
-  const user = await requireUser("MANAGE_BOOKINGS");
+  const user = await requireUser("PAYMENTS");
   const back = str(form, "back") || "/admin/payments";
   const reject = str(form, "decision") === "reject";
   try {
@@ -33,7 +33,7 @@ async function bookingByRef(ref: string) {
 }
 
 export async function manualPaymentAction(form: FormData) {
-  const user = await requireUser("MANAGE_BOOKINGS");
+  const user = await requireUser("PAYMENTS");
   const back = str(form, "back") || "/admin/payments";
   try {
     const id = str(form, "bookingId") || (await bookingByRef(str(form, "reference"))).id;
@@ -48,7 +48,7 @@ export async function manualPaymentAction(form: FormData) {
 }
 
 export async function refundAction(form: FormData) {
-  const user = await requireUser("MANAGE_BOOKINGS");
+  const user = await requireUser("PAYMENTS");
   const back = str(form, "back") || "/admin/payments?tab=refunds";
   try {
     const id = str(form, "bookingId") || (await bookingByRef(str(form, "reference"))).id;
@@ -61,7 +61,7 @@ export async function refundAction(form: FormData) {
 
 /** Invoice editor payload: lines as JSON from the client editor. */
 export async function reviseInvoiceAction(bookingId: string, form: FormData) {
-  const user = await requireUser("MANAGE_BOOKINGS");
+  const user = await requireUser("PAYMENTS");
   const back = str(form, "back") || "/admin/invoices";
   let inv;
   try {

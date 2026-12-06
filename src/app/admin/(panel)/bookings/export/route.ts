@@ -11,7 +11,7 @@ const esc = (v: unknown) => {
 
 export async function GET(req: Request) {
   const user = await getCurrentUser();
-  if (!user || !can(user.role, "VIEW_OPERATIONS")) return new Response("Unauthorized", { status: 401 });
+  if (!user || !can(user, "CALENDAR")) return new Response("Unauthorized", { status: 401 });
   const sp = new URL(req.url).searchParams;
   const lines = [["reference", "trip_date", "type", "status", "source", "lead_guest", "mobile", "total", "paid"].join(",")];
   for (let page = 1; page <= 200; page++) {

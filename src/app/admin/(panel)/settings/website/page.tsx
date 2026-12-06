@@ -12,7 +12,7 @@ const PREVIEW: Record<string, string> = {
 };
 
 export default async function WebsiteContent({ searchParams }: { searchParams: Promise<{ s?: string; ok?: string; error?: string }> }) {
-  await requireUser("ADMIN_SETTINGS");
+  await requireUser("SETTINGS");
   const sp = await searchParams;
   const sec = SECTIONS.find((x) => x.id === sp.s) ?? SECTIONS[0];
   const [rows, photos] = await Promise.all([

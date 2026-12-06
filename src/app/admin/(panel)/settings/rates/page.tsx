@@ -10,7 +10,7 @@ const PKG = [["SHARED", "Shared", "per guest, food included"], ["FULL_BOAT", "Fu
 const DAYS = ["SUN_WED", "THU_SAT", "FRIDAY", "HOLIDAY"] as const;
 
 export default async function RatesPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; qd?: string; qa?: string; qc?: string }> }) {
-  await requireUser("ADMIN_SETTINGS");
+  await requireUser("SETTINGS");
   const sp = await searchParams;
   const today = toDhakaDate(new Date());
   const [cfg, holidays, overrides, bands, history] = await Promise.all([

@@ -21,7 +21,7 @@ function Bars({ rows }: { rows: { label: string; value: number; text: string }[]
 }
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
-  await requireUser("MANAGE_BOOKINGS");
+  await requireUser("REPORTS");
   const sp = await searchParams;
   const today = toDhakaDate(new Date());
   const month = /^\d{4}-\d{2}$/.test(sp.month ?? "") ? sp.month! : today.slice(0, 7);

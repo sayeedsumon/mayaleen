@@ -2,6 +2,8 @@ import { Banner, Card } from "@/components/ui";
 import { requireUser } from "@/server/auth/current-user";
 import { prisma } from "@/server/db";
 import { saveBankAccountAction } from "../../../_actions/settings";
+import { can } from "@/server/auth/permissions";
+import { DeleteButton } from "../../../_lib/delete-button";
 
 type Acct = { id: string; bank: string; branch: string; accountName: string; accountNo: string; routingNo: string; isDefault: boolean; active: boolean };
 
@@ -26,7 +28,7 @@ function Fields({ a }: { a?: Acct }) {
 }
 
 export default async function BankSettings({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  await requireUser("ADMIN_SETTINGS");
+  const user = await requireUser("SETTINGS");
   const sp = await searchParams;
   const accounts = await prisma.bankAccount.findMany({ orderBy: [{ isDefault: "desc" }, { bank: "asc" }] });
   const placeholder = accounts.some((a) => a.isDefault && /TBD/i.test(a.accountNo));
@@ -37,7 +39,7 @@ export default async function BankSettings({ searchParams }: { searchParams: Pro
       {placeholder && <Banner tone="warn">The default account still has placeholder details. Enter the real account before sending invoices.</Banner>}
       <p className="text-sm text-ink-2">Guests pay by bank transfer to the account shown on their invoice. Changes apply to new invoices only.</p>
       {accounts.map((a) => (
-        <Card key={a.id} title={`${a.bank}${a.isDefault ? " · on new invoices" : ""}`}><form action={saveBankAccountAction}><Fields a={a} /></form></Card>
+        <Card key={a.id} title={`${a.bank}${a.isDefault ? " · on new invoices" : ""}`} action={can(user, "DELETE") ? <DeleteButton entity="BankAccount" id={a.id} what={`${a.bank} account ${a.accountNo}`} back="/admin/settings/bank" small /> : undefined}><form action={saveBankAccountAction}><Fields a={a} /></form></Card>
       ))}
       <Card title="Add account"><form action={saveBankAccountAction}><Fields /></form></Card>
     </div>

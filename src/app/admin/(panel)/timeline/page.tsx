@@ -11,7 +11,7 @@ const DAYS = 14;
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default async function TimelinePage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
-  await requireUser("VIEW_OPERATIONS");
+  await requireUser("CALENDAR");
   const sp = await searchParams;
   const today = toDhakaDate(new Date());
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") ? sp.from! : today;

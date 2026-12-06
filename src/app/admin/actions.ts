@@ -35,7 +35,7 @@ export async function loginAction(form: FormData) {
     fail("/admin/login", new RuleError("BAD_LOGIN", needs2fa ? "Enter the 6-digit code from your authenticator app" : "Wrong mobile, password or code"));
   }
   for (const k of keys) await clearLogin(k);
-  (await cookies()).set(SESSION_COOKIE, createSessionToken(user.id, user.role), {
+  (await cookies()).set(SESSION_COOKIE, createSessionToken(user.id), {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 12 * 3600,
   });
   redirect("/admin");

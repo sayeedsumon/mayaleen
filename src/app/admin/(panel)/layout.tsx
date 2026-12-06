@@ -2,29 +2,26 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/ui";
 import { initials } from "@/lib/format";
 import { requireUser } from "@/server/auth/current-user";
-import { can } from "@/server/auth/permissions";
+import { can, type Capability } from "@/server/auth/permissions";
 import { navCounts, sweepHolds } from "@/server/queries";
 import { logoutAction } from "../actions";
 import { NavLinks } from "./nav-links";
 
 export const dynamic = "force-dynamic";
 
-const ROLE_LABEL = { ADMIN: "Owner", MANAGER: "Manager", FRONT_DESK: "Front desk" } as const;
-
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   await sweepHolds();
   const counts = await navCounts();
+  const show = (cap: Capability) => can(user, cap);
   const items = [
-    { href: "/admin", label: "Today", icon: "sun", badge: counts.approvals + counts.proofs, exact: true },
-    { href: "/admin/calendar", label: "Calendar", icon: "calendar" },
-    { href: "/admin/timeline", label: "Timeline", icon: "timeline" },
-    { href: "/admin/bookings", label: "Bookings", icon: "list" },
-    { href: "/admin/boarding", label: "Boarding", icon: "boarding" },
-    { href: "/admin/invoices", label: "Invoices", icon: "invoice" },
-    { href: "/admin/payments", label: "Payments", icon: "money", badge: counts.proofs, tone: "sky" as const },
-    { href: "/admin/guests", label: "Guests", icon: "guests" },
-    ...(can(user.role, "MANAGE_BOOKINGS") ? [{ href: "/admin/reports", label: "Reports", icon: "chart" }] : []),
+    { href: "/admin", label: "Today", icon: "sun", badge: show("BOOKINGS_APPROVE") ? counts.approvals + counts.proofs : 0, exact: true },
+    ...(show("CALENDAR") ? [{ href: "/admin/calendar", label: "Calendar", icon: "calendar" }, { href: "/admin/bookings", label: "Bookings", icon: "list" }] : []),
+    ...(show("BOARDING") ? [{ href: "/admin/boarding", label: "Boarding", icon: "boarding" }] : []),
+    ...(show("VIEW_MONEY") ? [{ href: "/admin/invoices", label: "Invoices", icon: "invoice" }] : []),
+    ...(show("PAYMENTS") ? [{ href: "/admin/payments", label: "Payments", icon: "money", badge: counts.proofs, tone: "sky" as const }] : []),
+    ...(show("CALENDAR") ? [{ href: "/admin/guests", label: "Guests", icon: "guests" }] : []),
+    ...(show("REPORTS") ? [{ href: "/admin/reports", label: "Reports", icon: "chart" }] : []),
     { href: "/admin/settings", label: "Settings", icon: "gear" },
   ];
   return (
@@ -37,7 +34,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             <div className="text-xs text-ink-muted">Kaptai Lake</div>
           </div>
         </div>
-        {can(user.role, "CREATE_BOOKING") && (
+        {can(user, "BOOKINGS_CREATE") && can(user, "CALENDAR") && (
           <a href="/admin/calendar" className="btn h-[42px]"><Icon name="plus" size={16} />New booking</a>
         )}
         <NavLinks items={items} />
@@ -45,7 +42,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <div className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full bg-lake-soft text-[13px] font-semibold text-lake-dark">{initials(user.name)}</div>
           <div className="min-w-0 flex-1 text-[13px] leading-[18px]">
             <div className="truncate font-semibold">{user.name}</div>
-            <div className="text-ink-muted">{ROLE_LABEL[user.role]}</div>
+            <div className="truncate text-ink-muted">{user.adminRole.name}</div>
           </div>
           <button className="text-[13px] font-medium text-ink-2 underline hover:text-ink">Sign out</button>
         </form>

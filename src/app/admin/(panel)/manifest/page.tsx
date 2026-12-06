@@ -1,4 +1,5 @@
 import { toDhakaDate } from "@/domain";
+import { writeAudit } from "@/server/audit";
 import { Icon } from "@/components/ui";
 import { fmtDateLong, fmtDateTime } from "@/lib/format";
 import { requireUser } from "@/server/auth/current-user";
@@ -8,13 +9,13 @@ import { manifest } from "@/server/queries";
 import { PrintButton } from "./print-button";
 
 export default async function ManifestPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
-  const user = await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser("BOARDING");
   const sp = await searchParams;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : toDhakaDate(new Date());
   const m = await manifest(date);
   if (m.bookings.length > 0) {
     // FR-A19: NID access is logged.
-    await prisma.auditLog.create({ data: { entity: "Manifest", entityId: date, action: "NID_VIEW", actor: user.id } });
+    await writeAudit(prisma, { entity: "Manifest", entityId: date, action: "NID_VIEW", actor: user.id });
   }
   const notes = [...m.bookings, ...m.leaving].filter((b) => b.notes).map((b) => `${b.leadGuest.name}: ${b.notes}`);
   const meals = [

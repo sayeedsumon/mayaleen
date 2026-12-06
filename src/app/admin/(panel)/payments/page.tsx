@@ -10,11 +10,11 @@ type Tab = "verify" | "verified" | "rejected" | "refunds";
 const REJECT = ["Not in bank account", "Amount does not match", "Screenshot unclear", "Wrong booking reference", "Duplicate transaction"];
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ tab?: string; id?: string; ok?: string; error?: string; new?: string }> }) {
-  const user = await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser("PAYMENTS");
   const sp = await searchParams;
   const tab = (["verify", "verified", "rejected", "refunds"].includes(sp.tab ?? "") ? sp.tab : "verify") as Tab;
   const data = await paymentsPage(tab);
-  const manage = can(user.role, "MANAGE_BOOKINGS");
+  const manage = can(user, "PAYMENTS");
   const current = tab === "verify" ? data.rows.find((r) => r.id === sp.id) ?? data.rows[0] : undefined;
   const back = `/admin/payments?tab=${tab}`;
 

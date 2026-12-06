@@ -146,14 +146,15 @@ describe("settings", () => {
 
 describe("staff, passwords, 2FA, lockout", () => {
   it("creates staff, refuses duplicates and weak passwords", async () => {
-    await s.createStaff({ name: "Kamal", mobile: "01911000001", role: "FRONT_DESK", password: "long enough pw" }, "o");
-    await expect(s.createStaff({ name: "K2", mobile: "01911000001", role: "FRONT_DESK", password: "long enough pw" }, "o")).rejects.toMatchObject({ code: "DUPLICATE" });
-    await expect(s.createStaff({ name: "K3", mobile: "01911000002", role: "FRONT_DESK", password: "short" }, "o")).rejects.toMatchObject({ code: "WEAK_PASSWORD" });
+    await s.createStaff({ name: "Kamal", mobile: "01911000001", roleId: "role_manager", password: "long enough pw" }, "o");
+    await expect(s.createStaff({ name: "K2", mobile: "01911000001", roleId: "role_manager", password: "long enough pw" }, "o")).rejects.toMatchObject({ code: "DUPLICATE" });
+    await expect(s.createStaff({ name: "K3", mobile: "01911000002", roleId: "role_manager", password: "short" }, "o")).rejects.toMatchObject({ code: "WEAK_PASSWORD" });
   });
   it("keeps at least one owner", async () => {
-    const admins = await prisma.user.findMany({ where: { role: "ADMIN", active: true } });
+    const admins = await prisma.user.findMany({ where: { adminRole: { key: "SUPER_ADMIN" }, active: true } });
     if (admins.length === 1) {
-      await expect(s.updateStaff(admins[0].id, { role: "MANAGER", active: true }, "someone-else")).rejects.toMatchObject({ code: "LAST_ADMIN" });
+      await expect(s.updateStaff(admins[0].id, { roleId: "role_admin", active: true }, "someone-else")).rejects.toMatchObject({ code: "LAST_ADMIN" });
+      await expect(s.updateStaff(admins[0].id, { roleId: "role_admin", active: true }, admins[0].id)).rejects.toMatchObject({ code: "SELF_LOCKOUT" });
     }
   });
   it("changes own password only with the current one", async () => {

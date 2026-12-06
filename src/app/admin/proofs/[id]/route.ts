@@ -1,11 +1,11 @@
 import { getCurrentUser } from "@/server/auth/current-user";
-import { can } from "@/server/auth/permissions";
+import { canAny } from "@/server/auth/permissions";
 import { prisma } from "@/server/db";
 
 /** Staff-only view of a guest's payment screenshot (NFR-06: restricted, never public). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !can(user.role, "VIEW_OPERATIONS")) return new Response("Unauthorized", { status: 401 });
+  if (!user || !canAny(user, ["PAYMENTS", "VIEW_MONEY"])) return new Response("Unauthorized", { status: 401 });
   const { id } = await params;
   const f = await prisma.proofFile.findUnique({ where: { paymentId: id } });
   if (!f) return new Response("Not found", { status: 404 });

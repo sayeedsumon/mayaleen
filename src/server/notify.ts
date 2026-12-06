@@ -101,7 +101,10 @@ export async function notify(event: EventKey, bookingId: string, extra: Record<s
     }
     const staffTpl = STAFF[event];
     if (staffTpl) {
-      const managers = await prisma.user.findMany({ where: { active: true, role: { in: ["MANAGER", "ADMIN"] } } });
+      // Staff whose admin type approves bookings (Super Admin and Regular Admin by default).
+      const managers = await prisma.user.findMany({
+        where: { active: true, adminRole: { OR: [{ key: "SUPER_ADMIN" }, { capabilities: { has: "BOOKINGS_APPROVE" } }] } },
+      });
       const body = fill(staffTpl, { ...vars("en"), ...extra });
       for (const m of managers) created.push(await queue({ event: `${evKey}:staff`, channel: "SMS", to: m.mobile, body, bookingId }));
     }

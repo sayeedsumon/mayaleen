@@ -11,12 +11,6 @@ datasource db {
 // All money is stored as whole Taka (BDT) integers.
 // All trip dates are calendar dates in Asia/Dhaka (BR-20).
 
-enum Role {
-  FRONT_DESK
-  MANAGER
-  ADMIN
-}
-
 enum BookingType {
   SHARED
   FULL_BOAT
@@ -82,16 +76,44 @@ enum PaymentStatus {
 }
 
 model User {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   name       String
-  mobile     String   @unique
-  email      String?  @unique
-  role       Role
+  mobile     String    @unique
+  email      String?   @unique
+  roleId     String
+  adminRole  AdminRole @relation(fields: [roleId], references: [id])
   pwHash     String
   totpSecret String?
-  twoFaOn    Boolean  @default(false)
-  active     Boolean  @default(true)
-  createdAt  DateTime @default(now())
+  twoFaOn    Boolean   @default(false)
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+}
+
+/// Admin types (Super Admin, Regular Admin, Booking Manager, and any the owner adds).
+/// Built-in types have a `key`; SUPER_ADMIN always has every permission and cannot be changed.
+model AdminRole {
+  id           String   @id @default(cuid())
+  key          String?  @unique
+  name         String   @unique
+  description  String   @default("")
+  capabilities String[]
+  createdAt    DateTime @default(now())
+  users        User[]
+}
+
+/// A full copy of anything a Super Admin deleted, so it can still be looked at.
+model DeletedRecord {
+  id            String   @id @default(cuid())
+  entity        String
+  entityId      String
+  label         String
+  snapshot      Json
+  reason        String?
+  deletedBy     String
+  deletedByName String
+  at            DateTime @default(now())
+
+  @@index([at])
 }
 
 model CabinType {
@@ -312,17 +334,19 @@ model Payment {
 }
 
 model AuditLog {
-  id       String   @id @default(cuid())
-  entity   String
-  entityId String
-  action   String
-  before   Json?
-  after    Json?
-  actor    String
-  reason   String?
-  at       DateTime @default(now())
+  id        String   @id @default(cuid())
+  entity    String
+  entityId  String
+  action    String
+  before    Json?
+  after     Json?
+  actor     String
+  actorName String?
+  reason    String?
+  at        DateTime @default(now())
 
   @@index([entity, entityId])
+  @@index([at])
 }
 
 // Sign-in lockout kept in the database so it works on serverless hosts.

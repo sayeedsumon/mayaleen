@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { writeAudit } from "@/server/audit";
 import { redirect } from "next/navigation";
-import type { DayType, PackageType, Role } from "@prisma/client";
+import type { DayType, PackageType } from "@prisma/client";
 import { RuleError } from "@/domain";
 import { requireUser } from "@/server/auth/current-user";
 import { prisma } from "@/server/db";
@@ -18,7 +19,7 @@ const PKG: PackageType[] = ["SHARED", "FULL_BOAT", "FULL_BOAT_FOOD"];
 const DAY: DayType[] = ["SUN_WED", "THU_SAT", "FRIDAY", "HOLIDAY"];
 
 export async function saveRatesAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("SETTINGS");
   const back = "/admin/settings/rates";
   try {
     const rates = Object.fromEntries(PKG.map((p) => [p, Object.fromEntries(DAY.map((d) => [d, int(form, `${p}_${d}`)]))])) as Record<PackageType, Record<DayType, number>>;
@@ -28,7 +29,7 @@ export async function saveRatesAction(form: FormData) {
 }
 
 export async function holidayAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("SETTINGS");
   const back = "/admin/settings/rates#holidays";
   try {
     if (str(form, "remove")) await s.removeHoliday(str(form, "remove"), u.id);
@@ -41,7 +42,7 @@ export async function holidayAction(form: FormData) {
 }
 
 export async function overrideAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("SETTINGS");
   const back = "/admin/settings/rates#overrides";
   try {
     if (str(form, "remove")) await s.removeOverride(str(form, "remove"), u.id);
@@ -51,7 +52,7 @@ export async function overrideAction(form: FormData) {
 }
 
 export async function cabinAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("SETTINGS");
   const back = "/admin/settings/cabins";
   try {
     await s.saveCabin({
@@ -64,7 +65,7 @@ export async function cabinAction(form: FormData) {
 }
 
 export async function cabinTypeAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("SETTINGS");
   const back = "/admin/settings/cabins";
   try {
     await s.saveCabinType({ id: str(form, "id") || undefined, name: str(form, "name"), surcharge: int(form, "surcharge") }, u.id);
@@ -73,7 +74,7 @@ export async function cabinTypeAction(form: FormData) {
 }
 
 export async function rulesAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("SETTINGS");
   const back = "/admin/settings/rules";
   try {
     await s.saveRules({
@@ -88,7 +89,7 @@ export async function rulesAction(form: FormData) {
 }
 
 export async function saveBankAccountAction(form: FormData) {
-  const user = await requireUser("ADMIN_SETTINGS");
+  const user = await requireUser("SETTINGS");
   const back = "/admin/settings/bank";
   const data = {
     bank: str(form, "bank"), branch: str(form, "branch"), accountName: str(form, "accountName"),
@@ -106,22 +107,22 @@ export async function saveBankAccountAction(form: FormData) {
         prisma.bankAccount.update({ where: { id: acct.id }, data: { isDefault: true, active: true } }),
       ]);
     }
-    await prisma.auditLog.create({ data: { entity: "BankAccount", entityId: acct.id, action: id ? "UPDATED" : "CREATED", actor: user.id } });
+    await writeAudit(prisma, { entity: "BankAccount", entityId: acct.id, action: id ? "UPDATED" : "CREATED", actor: user.id, after: acct });
   } catch (e) { fail(back, e); }
   finish(back, "Bank account saved. New invoices use it.");
 }
 
 export async function staffAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("STAFF");
   const back = "/admin/settings/staff";
   try {
     const id = str(form, "id");
     if (!id) {
-      await s.createStaff({ name: str(form, "name"), mobile: str(form, "mobile").replace(/[^0-9]/g, ""), role: str(form, "role") as Role, password: str(form, "password") }, u.id);
+      await s.createStaff({ name: str(form, "name"), mobile: str(form, "mobile").replace(/[^0-9]/g, ""), roleId: str(form, "roleId"), password: str(form, "password") }, u.id);
     } else if (str(form, "password")) {
       await s.resetStaffPassword(id, str(form, "password"), u.id);
     } else {
-      await s.updateStaff(id, { role: str(form, "role") as Role, active: bool(form, "active") }, u.id);
+      await s.updateStaff(id, { name: str(form, "name"), roleId: str(form, "roleId"), active: bool(form, "active") }, u.id);
     }
   } catch (e) { fail(back, e); }
   finish(back, "Staff updated");
@@ -150,7 +151,7 @@ export async function twoFactorAction(form: FormData) {
 }
 
 export async function guestNotesAction(guestId: string, form: FormData) {
-  const u = await requireUser("VIEW_OPERATIONS");
+  const u = await requireUser("CALENDAR");
   const back = `/admin/guests?id=${guestId}`;
   try {
     await s.saveGuestNotes(guestId, str(form, "notes"), u.id);
@@ -159,13 +160,16 @@ export async function guestNotesAction(guestId: string, form: FormData) {
 }
 
 export async function websiteContentAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("SETTINGS");
   const sectionId = str(form, "section");
   const back = `/admin/settings/website?s=${encodeURIComponent(sectionId)}`;
   try {
     const { FIELDS, SECTIONS, cleanRows } = await import("@/server/site-content");
     const sec = SECTIONS.find((x) => x.id === sectionId);
     if (!sec) throw new RuleError("SECTION", "Unknown section");
+    const beforeRows = await prisma.siteContent.findMany({ where: { key: { in: sec.keys } } });
+    const prev = new Map(beforeRows.map((r) => [r.key, r]));
+    const changed: [string, { en: string; bn: string }][] = [];
     for (const key of sec.keys) {
       const d = FIELDS[key];
       let en = "", bn = "";
@@ -180,9 +184,18 @@ export async function websiteContentAction(form: FormData) {
         en = JSON.stringify(enRows);
         bn = JSON.stringify(enRows.map((_, i) => bnRows[i] ?? {}));
       }
+      const old = prev.get(key);
+      if (old && old.en === en && old.bn === bn) continue;
+      changed.push([key, { en, bn }]);
       await prisma.siteContent.upsert({ where: { key }, update: { en, bn }, create: { key, en, bn } });
     }
-    await prisma.auditLog.create({ data: { entity: "SiteContent", entityId: sectionId, action: "CONTENT_SAVED", actor: u.id } });
+    if (changed.length) {
+      await writeAudit(prisma, {
+        entity: "SiteContent", entityId: sectionId, action: "CONTENT_SAVED", actor: u.id,
+        before: Object.fromEntries(changed.map(([k]) => [k, prev.get(k) ? { en: prev.get(k)!.en, bn: prev.get(k)!.bn } : "(original wording)"])),
+        after: Object.fromEntries(changed),
+      });
+    }
   } catch (e) { fail(back, e); }
   revalidatePath("/", "layout");
   finish(back, "Saved. The website shows it right away.");
@@ -190,7 +203,7 @@ export async function websiteContentAction(form: FormData) {
 
 /** Puts a section back to the original wording (deletes the saved values). */
 export async function resetWebsiteSectionAction(form: FormData) {
-  const u = await requireUser("ADMIN_SETTINGS");
+  const u = await requireUser("SETTINGS");
   const sectionId = str(form, "section");
   const back = `/admin/settings/website?s=${encodeURIComponent(sectionId)}`;
   try {
@@ -198,14 +211,14 @@ export async function resetWebsiteSectionAction(form: FormData) {
     const sec = SECTIONS.find((x) => x.id === sectionId);
     if (!sec) throw new RuleError("SECTION", "Unknown section");
     await prisma.siteContent.deleteMany({ where: { key: { in: sec.keys } } });
-    await prisma.auditLog.create({ data: { entity: "SiteContent", entityId: sectionId, action: "CONTENT_RESET", actor: u.id } });
+    await writeAudit(prisma, { entity: "SiteContent", entityId: sectionId, action: "CONTENT_RESET", actor: u.id });
   } catch (e) { fail(back, e); }
   revalidatePath("/", "layout");
   finish(back, "Restored the original wording for this section.");
 }
 
 export async function resendMessageAction(form: FormData) {
-  await requireUser("MANAGE_BOOKINGS");
+  await requireUser("BOOKINGS_APPROVE");
   const back = "/admin/settings/messages";
   try {
     const { deliver } = await import("@/server/notify");

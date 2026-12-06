@@ -3,7 +3,9 @@ import { countdown, fmtDate, fmtDateLong, fmtDateTime, fmtTime, plural, tk } fro
 import { requireUser } from "@/server/auth/current-user";
 import { can } from "@/server/auth/permissions";
 import { dashboard } from "@/server/queries";
+import { toDhakaDate } from "@/domain";
 import { approveAction } from "../_actions/booking";
+import { CrewToday } from "./crew-today";
 
 const ACTION_LABEL: Record<string, string> = {
   CREATED: "created a booking", APPROVE: "approved a booking", REJECT: "rejected a booking", CANCEL: "cancelled a booking",
@@ -17,8 +19,23 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const user = await requireUser();
   const sp = await searchParams;
   const now = new Date();
+  if (!can(user, "BOOKINGS_APPROVE") && !can(user, "VIEW_MONEY")) {
+    const hour = Number(fmtTime(now).slice(0, 2));
+    return (
+      <div className="flex flex-col gap-6">
+        {sp.denied && <Banner tone="warn">You do not have permission for that page.</Banner>}
+        <Banner tone="ok">{sp.ok}</Banner>
+        <Banner>{sp.error}</Banner>
+        <header>
+          <div className="eyebrow">{fmtDateLong(toDhakaDate(now))}</div>
+          <h1 className="h1 mt-0.5">{hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, {user.name.split(" ")[0]}</h1>
+        </header>
+        <CrewToday now={now} />
+      </div>
+    );
+  }
   const d = await dashboard(now);
-  const manage = can(user.role, "MANAGE_BOOKINGS");
+  const manage = can(user, "BOOKINGS_APPROVE");
   const awaitingDue = d.awaiting.reduce((n, b) => n + (b.invoices[0]?.dueNow ?? 0), 0);
   const first = user.name.split(" ")[0];
   const hour = Number(fmtTime(now).slice(0, 2));

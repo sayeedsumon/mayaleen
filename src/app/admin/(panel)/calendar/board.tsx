@@ -27,7 +27,7 @@ const HELD = ["PENDING_APPROVAL", "AWAITING_PAYMENT", "PAYMENT_SUBMITTED"];
 const REASONS = ["Repeat guest", "Corporate rate", "Promotion", "Long-time partner", "Service recovery", "Other"];
 
 interface Props {
-  data: CalendarData; today: string; initialDay: string; initialCabins: string[]; prevMonth: string; nextMonth: string; canManage: boolean; canCreate: boolean;
+  data: CalendarData; today: string; initialDay: string; initialCabins: string[]; prevMonth: string; nextMonth: string; canManage: boolean; canCreate: boolean; canPast: boolean;
 }
 
 /** Short price for narrow phone cells: 7800 → "7.8k", 55000 → "55k". */
@@ -37,7 +37,7 @@ function shortTk(n: number) {
   return `${k >= 10 ? Math.round(k) : Math.round(k * 10) / 10}k`;
 }
 
-export function CalendarBoard({ data, today, initialDay, initialCabins, prevMonth, nextMonth, canManage, canCreate }: Props) {
+export function CalendarBoard({ data, today, initialDay, initialCabins, prevMonth, nextMonth, canManage, canCreate, canPast }: Props) {
   const cfg: PricingConfig = useMemo(() => ({ ...data.pricing, holidays: new Set(data.pricing.holidays) }), [data]);
   const active = data.cabins.filter((c) => c.active);
   const bands = cfg.ageBands;
@@ -59,7 +59,7 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
     const live = d.bookings.filter((b) => b.status !== "CANCELLED");
     const av = availabilityFor(active, live.map((b) => ({ type: b.type, cabinIds: b.cabinIds })), !!d.blockReason);
     let windowError = "";
-    try { checkBookingWindow(date, today, cfg.settings, "STAFF"); } catch (e) { windowError = (e as Error).message; }
+    try { checkBookingWindow(date, today, cfg.settings, date < today && canPast ? "STAFF_PAST" : "STAFF"); } catch (e) { windowError = (e as Error).message; }
     return { d, av, past: date < today, windowError };
   };
 
@@ -95,7 +95,8 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
   const dt = dayTypeOf(day, cfg.holidays);
   const isShared = mode === "SHARED" && sel.av.canBookShared;
   const effectiveMode = isShared ? "SHARED" : "FULL_BOAT";
-  const open = !sel.past && !sel.d.blockReason && (sel.av.canBookShared || sel.av.canBookFullBoat);
+  const recordPast = sel.past && canPast;
+  const open = (!sel.past || canPast) && !sel.d.blockReason && (sel.av.canBookShared || sel.av.canBookFullBoat);
   const guests: GuestCount[] = bands.map((b) => ({ band: b.name, count: counts[b.name] ?? 0 }));
   const totalGuests = guests.reduce((n, g) => n + g.count, 0);
   const foodGuests: GuestCount[] = bands.map((b) => ({ band: b.name, count: food[b.name] ?? 0 }));
@@ -262,7 +263,7 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
                 {sel.past ? "This date has passed" : sel.d.blockReason ? `Blocked · ${sel.d.blockReason}` : "Fully booked"}
               </div>
               <p className="text-sm leading-[21px] text-ink-2">
-                {sel.past ? "Pick today or a later date to start a booking."
+                {sel.past ? "Pick today or a later date to start a booking. Only admins allowed to add past bookings can record earlier trips."
                   : sel.d.blockReason ? "Nothing can be booked on this date. Unblock it if plans change."
                   : `Only ${sel.av.freeCabinIds.length} cabin is left, and a booking needs at least 2 cabins, so the date is closed.`}
               </p>
@@ -274,6 +275,11 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
           {open && canCreate && (
             <form action={createBookingAction} className="flex flex-col gap-[18px] p-5">
               <input type="hidden" name="payload" value={payload} />
+              {recordPast && (
+                <div className="rounded-xl border border-amber-line bg-amber-soft px-3.5 py-3 text-[13px] leading-[19px] text-amber-ink">
+                  <b>Past date.</b> This records an earlier trip as completed (checked in and out). No SMS or email is sent to the guest.
+                </div>
+              )}
               <div role="radiogroup" aria-label="Package" className="grid grid-cols-2 gap-2">
                 {(["SHARED", "FULL_BOAT"] as const).map((k) => {
                   const enabled = k === "SHARED" ? sel.av.canBookShared : sel.av.canBookFullBoat;
@@ -375,19 +381,26 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
                 <label className="label">Mobile<input name="mobile" required inputMode="tel" className="input h-[42px]" placeholder="01XXXXXXXXX" /></label>
                 <label className="label">NID number<input name="nid" required inputMode="numeric" className="input h-[42px]" placeholder="10, 13 or 17 digits" /></label>
                 <label className="label">Source<select name="source" className="input h-[42px]"><option value="PHONE">Phone</option><option value="FACEBOOK">Facebook</option><option value="WALK_IN">Walk-in</option><option value="OTHER">Other</option></select></label>
-                <label className="label">Payment<select name="paymentOption" className="input h-[42px]"><option value="ADVANCE">Advance {cfg.settings.advancePct}%</option><option value="FULL">Full payment</option></select></label>
+                {recordPast ? (
+                  <>
+                    <label className="label">Amount already received (Tk)<input key={`paid-${total}`} name="pastPaid" inputMode="numeric" defaultValue={total} className="input h-[42px]" /></label>
+                    <label className="label">Payment reference (optional)<input name="pastRef" className="input h-[42px]" placeholder="Txn ID, cash…" /></label>
+                  </>
+                ) : (
+                  <label className="label">Payment<select name="paymentOption" className="input h-[42px]"><option value="ADVANCE">Advance {cfg.settings.advancePct}%</option><option value="FULL">Full payment</option></select></label>
+                )}
                 <label className="label">Email (optional)<input name="email" type="email" className="input h-[42px]" /></label>
                 <label className="label">Notes (optional)<input name="notes" className="input h-[42px]" placeholder="Dietary needs, occasion…" /></label>
               </div>
 
               <div role="status" className={`rounded-[10px] px-3 py-2.5 text-[13px] leading-[19px] ${problem ? "bg-amber-soft text-amber-ink" : "bg-lake-soft text-lake-dark"}`}>
-                {problem || sel.windowError || (approve && canManage ? "Creates the booking and sends the invoice. The guest then has 24 hours to pay." : `Holds the cabins for ${cfg.settings.approvalWindowHours} hours while it waits for approval.`)}
+                {problem || sel.windowError || (recordPast ? "Records the trip as completed, with the amount received as a verified payment." : approve && canManage ? "Creates the booking and sends the invoice. The guest then has 24 hours to pay." : `Holds the cabins for ${cfg.settings.approvalWindowHours} hours while it waits for approval.`)}
               </div>
 
-              {canManage && (
+              {canManage && !recordPast && (
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={approve} onChange={(e) => setApprove(e.target.checked)} className="h-[18px] w-[18px] accent-lake" />Approve now and issue the invoice</label>
               )}
-              <button disabled={!!problem} className="btn h-11">{approve && canManage ? "Create & approve" : "Create & hold"}</button>
+              <button disabled={!!problem} className="btn h-11">{recordPast ? "Record past trip" : approve && canManage ? "Create & approve" : "Create & hold"}</button>
             </form>
           )}
         </section>

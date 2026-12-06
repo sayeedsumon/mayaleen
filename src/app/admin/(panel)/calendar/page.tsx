@@ -6,7 +6,7 @@ import { calendarMonth } from "@/server/queries";
 import { CalendarBoard } from "./board";
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ month?: string; day?: string; cabins?: string; error?: string; ok?: string }> }) {
-  const user = await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser("CALENDAR");
   const sp = await searchParams;
   const today = toDhakaDate(new Date());
   const month = /^\d{4}-\d{2}$/.test(sp.month ?? "") ? sp.month! : (sp.day ?? today).slice(0, 7);
@@ -24,8 +24,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         initialCabins={sp.cabins ? sp.cabins.split(",") : []}
         prevMonth={addMonths(`${month}-01`, -1).slice(0, 7)}
         nextMonth={addMonths(`${month}-01`, 1).slice(0, 7)}
-        canManage={can(user.role, "MANAGE_BOOKINGS")}
-        canCreate={can(user.role, "CREATE_BOOKING")}
+        canManage={can(user, "BOOKINGS_APPROVE")}
+        canCreate={can(user, "BOOKINGS_CREATE")}
+        canPast={can(user, "BOOKINGS_CREATE") && can(user, "BOOKINGS_PAST")}
       />
     </div>
   );

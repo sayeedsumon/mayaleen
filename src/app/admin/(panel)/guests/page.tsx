@@ -5,9 +5,11 @@ import { requireUser } from "@/server/auth/current-user";
 import { decryptField } from "@/server/crypto";
 import { guestDetail, guestsList } from "@/server/queries";
 import { guestNotesAction } from "../../_actions/settings";
+import { can } from "@/server/auth/permissions";
+import { DeleteButton } from "../../_lib/delete-button";
 
 export default async function GuestsPage({ searchParams }: { searchParams: Promise<{ q?: string; f?: string; id?: string; ok?: string; error?: string }> }) {
-  await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser("CALENDAR");
   const sp = await searchParams;
   const filter = sp.f === "repeat" ? "repeat" : undefined;
   const list = await guestsList(sp.q, filter);
@@ -64,6 +66,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
                     {sources.map((s) => <Chip key={s}>Books via {s.toLowerCase().replace("_", "-")}</Chip>)}
                   </div>
                 </div>
+                {can(user, "DELETE") && <DeleteButton entity="Guest" id={g.id} what={`guest ${g.name}`} back={`/admin/guests?id=${g.id}`} after="/admin/guests" />}
                 <a href="/admin/calendar" className="btn">Book again</a>
               </div>
               <div className="grid grid-cols-3 gap-2.5">

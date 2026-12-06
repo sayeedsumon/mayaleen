@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { writeAudit } from "./audit";
 import { Prisma, type BookingSource } from "@prisma/client";
 import {
   RuleError, availabilityFor, checkBookingWindow, initialHoldExpiry, makeReference, nearestDates,
@@ -20,7 +21,8 @@ export interface LeadGuest {
 export interface CreateBookingInput {
   type: BookingType;
   tripDate: ISODate;
-  channel: "ONLINE" | "STAFF";
+  /** STAFF_PAST: a Super/Regular Admin recording a trip on a past date (no messages sent). */
+  channel: "ONLINE" | "STAFF" | "STAFF_PAST";
   source?: BookingSource;
   lead: LeadGuest;
   guests: GuestCount[];
@@ -57,7 +59,7 @@ type Tx = Prisma.TransactionClient;
 export interface PlanInput {
   type: BookingType;
   tripDate: ISODate;
-  channel: "ONLINE" | "STAFF";
+  channel: "ONLINE" | "STAFF" | "STAFF_PAST";
   guests: GuestCount[];
   cabinIds?: string[];
   guestsPerCabin?: Record<string, number>;
@@ -177,9 +179,7 @@ async function _createBooking(input: CreateBookingInput): Promise<CreatedBooking
             nights: { create: rows.map((r) => ({ cabinId: r.cabinId, tripDate: date, guests: r.guests })) },
           },
         });
-        await tx.auditLog.create({
-          data: { entity: "Booking", entityId: booking.id, action: "CREATED", actor: input.actorId ?? input.channel, after: { total: quote.total } },
-        });
+        await writeAudit(tx, { entity: "Booking", entityId: booking.id, action: "CREATED", actor: input.actorId ?? input.channel, after: { reference: booking.reference, total: quote.total, tripDate: input.tripDate } });
         return { id: booking.id, reference: booking.reference, accessToken, holdExpiresAt, quote };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15000 },
@@ -228,7 +228,7 @@ export async function expireHolds(now = new Date()): Promise<number> {
     await prisma.$transaction([
       prisma.cabinNight.deleteMany({ where: { bookingId: b.id } }),
       prisma.booking.update({ where: { id: b.id }, data: { status: "EXPIRED" } }),
-      prisma.auditLog.create({ data: { entity: "Booking", entityId: b.id, action: "HOLD_EXPIRED", actor: "system" } }),
+      prisma.auditLog.create({ data: { entity: "Booking", entityId: b.id, action: "HOLD_EXPIRED", actor: "system", actorName: "System" } }),
     ]);
     await notify("N-10", b.id);
   }
@@ -238,6 +238,7 @@ export async function expireHolds(now = new Date()): Promise<number> {
 /** Create a booking, then tell the guest (N-01) and the managers (N-02). */
 export async function createBooking(input: CreateBookingInput): Promise<CreatedBooking> {
   const b = await _createBooking(input);
+  if (input.channel === "STAFF_PAST") return b; // an earlier trip: tell nobody
   await notify("N-01", b.id);
   await notify("N-02", b.id);
   return b;

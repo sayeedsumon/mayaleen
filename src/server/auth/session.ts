@@ -1,9 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { Role } from "@prisma/client";
 
 export interface SessionData {
   uid: string;
-  role: Role;
   exp: number; // epoch ms
 }
 
@@ -20,8 +18,8 @@ function secret(): string {
 
 const sign = (body: string) => createHmac("sha256", secret()).update(body).digest("base64url");
 
-export function createSessionToken(uid: string, role: Role, now = Date.now()): string {
-  const body = Buffer.from(JSON.stringify({ uid, role, exp: now + TTL_MS } satisfies SessionData)).toString("base64url");
+export function createSessionToken(uid: string, now = Date.now()): string {
+  const body = Buffer.from(JSON.stringify({ uid, exp: now + TTL_MS } satisfies SessionData)).toString("base64url");
   return `${body}.${sign(body)}`;
 }
 

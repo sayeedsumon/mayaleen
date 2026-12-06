@@ -6,7 +6,7 @@ import { prisma } from "@/server/db";
 import { changeBookingAction } from "../../../../_actions/booking";
 
 export default async function EditBooking({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
-  await requireUser("MANAGE_BOOKINGS");
+  await requireUser("BOOKINGS_CREATE");
   const { id } = await params;
   const { error } = await searchParams;
   const b = await prisma.booking.findUnique({ where: { id }, include: { guests: true, nights: true, lines: true, leadGuest: true } });

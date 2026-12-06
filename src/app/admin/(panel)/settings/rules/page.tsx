@@ -16,7 +16,7 @@ const FIELDS = [
 ] as const;
 
 export default async function RulesPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  await requireUser("ADMIN_SETTINGS");
+  await requireUser("SETTINGS");
   const sp = await searchParams;
   const s = await prisma.boatSetting.findFirstOrThrow({ orderBy: { effectiveFrom: "desc" } });
   return (

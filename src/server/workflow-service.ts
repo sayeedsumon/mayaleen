@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { writeAudit } from "./audit";
 import {
   RuleError, assertAdultIds, assertCanCheckIn, balanceDeadline, paymentDeadline,
   quoteFullBoat, splitPayment, toDhakaDate, transition,
@@ -16,13 +17,7 @@ async function audit(
   tx: Tx, entityId: string, action: string, actor: string,
   data: { before?: unknown; after?: unknown; reason?: string } = {},
 ) {
-  await tx.auditLog.create({
-    data: {
-      entity: "Booking", entityId, action, actor, reason: data.reason,
-      before: data.before as Prisma.InputJsonValue | undefined,
-      after: data.after as Prisma.InputJsonValue | undefined,
-    },
-  });
+  await writeAudit(tx, { entity: "Booking", entityId, action, actor, reason: data.reason, before: data.before, after: data.after });
 }
 
 async function lockBooking(tx: Tx, id: string) {
@@ -539,6 +534,26 @@ async function afterPayment(bookingId: string) {
   const b = await prisma.booking.findUnique({ where: { id: bookingId }, select: { status: true } });
   if (b?.status === "CONFIRMED_BALANCE_DUE") await notify("N-07", bookingId);
   else if (b?.status === "CONFIRMED_PAID") await notify("N-08", bookingId);
+}
+
+/**
+ * Turns a just-created booking on a past date into a completed trip: invoice issued, the amount
+ * already received recorded as verified, checked in and out on the trip dates. Sends no messages.
+ */
+export async function recordPastBooking(bookingId: string, actor: string, opts: { paid: number; reference?: string }, now = new Date()) {
+  await _approveBooking(bookingId, actor, { paymentOption: "FULL", now });
+  if (opts.paid > 0) await _recordManualPayment(bookingId, { amount: opts.paid, txnId: opts.reference || undefined }, actor, now);
+  return prisma.$transaction(async (tx) => {
+    const b = await lockBooking(tx, bookingId);
+    const trip = iso(b.tripDate);
+    const checkedInAt = new Date(`${trip}T13:00:00+06:00`);
+    const checkedOutAt = new Date(checkedInAt.getTime() + 22 * 3_600_000); // 11:00 next day
+    await tx.booking.update({
+      where: { id: bookingId },
+      data: { status: "COMPLETED", checkedInAt, checkedOutAt, holdExpiresAt: null, paymentDueAt: null, balanceDueAt: null },
+    });
+    await audit(tx, bookingId, "RECORDED_PAST", actor, { before: { status: b.status }, after: { status: "COMPLETED", paid: opts.paid } });
+  });
 }
 
 export async function approveBooking(...a: Parameters<typeof _approveBooking>) {

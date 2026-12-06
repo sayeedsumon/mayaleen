@@ -37,7 +37,7 @@ function nextStep(b: Awaited<ReturnType<typeof searchBookings>>["rows"][number])
 }
 
 export default async function BookingsPage({ searchParams }: { searchParams: Promise<SP> }) {
-  await requireUser("VIEW_OPERATIONS");
+  await requireUser("CALENDAR");
   const sp = await searchParams;
   const r = await searchBookings({
     q: sp.q, status: (sp.status || undefined) as BookingStatus | undefined, type: (sp.type || undefined) as never,

@@ -8,7 +8,7 @@ import { deletePhotoAction, movePhotoAction, updatePhotoAction } from "../../../
 import { Uploader } from "./uploader";
 
 export default async function PhotosPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
-  await requireUser("ADMIN_SETTINGS");
+  await requireUser("SETTINGS");
   const sp = await searchParams;
   const rows = await prisma.sitePhoto.findMany({
     select: { id: true, place: true, alt: true, focus: true, width: true, height: true, size: true },

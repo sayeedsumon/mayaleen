@@ -9,7 +9,7 @@ type Bank = { bank: string; branch: string; accountName: string; accountNo: stri
 
 /** FR-A11: the invoice as a page. "Print" saves it as PDF from the browser. */
 export default async function InvoicePrint({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser("VIEW_OPERATIONS");
+  await requireUser("VIEW_MONEY");
   const { id } = await params;
   const inv = await invoiceDetail(id);
   if (!inv) notFound();

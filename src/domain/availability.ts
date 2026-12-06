@@ -55,8 +55,9 @@ export function checkBookingWindow(
   tripDate: ISODate,
   today: ISODate,
   settings: Settings,
-  channel: "ONLINE" | "STAFF",
+  channel: "ONLINE" | "STAFF" | "STAFF_PAST",
 ): void {
+  if (channel === "STAFF_PAST") return; // recording an earlier trip: any date
   if (channel === "STAFF") {
     if (tripDate < today) throw new RuleError("PAST_DATE", "Trip date is in the past");
     return;

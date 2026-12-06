@@ -7,7 +7,7 @@ import * as wf from "@/server/workflow-service";
 import { fail, int, str, withParam } from "../_lib/form";
 
 export async function checkInAction(bookingId: string, form: FormData) {
-  const user = await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser("BOARDING");
   const back = str(form, "back") || "/admin/boarding";
   try {
     const n = int(form, "count");
@@ -23,7 +23,7 @@ export async function checkInAction(bookingId: string, form: FormData) {
 }
 
 export async function checkOutAction(bookingId: string, form: FormData) {
-  const user = await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser("BOARDING");
   const back = str(form, "back") || "/admin/boarding";
   try {
     await wf.checkOut(bookingId, user.id, str(form, "notes"));
@@ -35,7 +35,7 @@ export async function checkOutAction(bookingId: string, form: FormData) {
 }
 
 export async function noShowBoardingAction(bookingId: string, form: FormData) {
-  const user = await requireUser("MANAGE_BOOKINGS");
+  const user = await requireUser("BOOKINGS_APPROVE");
   const back = str(form, "back") || "/admin/boarding";
   try {
     await wf.markNoShow(bookingId, user.id, "Guests did not arrive");

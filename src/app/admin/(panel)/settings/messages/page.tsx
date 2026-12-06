@@ -10,7 +10,7 @@ const TONE: Record<MessageStatus, "leaf" | "amber" | "rose" | "sky"> = { SENT: "
 const LABEL: Record<MessageStatus, string> = { SENT: "Sent", LOGGED: "Not sent · no gateway", FAILED: "Failed", QUEUED: "Queued" };
 
 export default async function Messages({ searchParams }: { searchParams: Promise<{ s?: string; ok?: string; error?: string }> }) {
-  await requireUser("MANAGE_BOOKINGS");
+  await requireUser("BOOKINGS_APPROVE");
   const sp = await searchParams;
   const status = (["SENT", "LOGGED", "FAILED", "QUEUED"].includes(sp.s ?? "") ? sp.s : undefined) as MessageStatus | undefined;
   const [rows, counts] = await Promise.all([

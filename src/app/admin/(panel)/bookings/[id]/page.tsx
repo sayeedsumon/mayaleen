@@ -10,6 +10,7 @@ import { bookingDetail } from "@/server/queries";
 import { toDhakaLocal } from "../../../_lib/form";
 import * as B from "../../../_actions/booking";
 import { manualPaymentAction, refundAction, verifyPaymentAction } from "../../../_actions/money";
+import { DeleteButton } from "../../../_lib/delete-button";
 
 const CHANGEABLE = ["PENDING_APPROVAL", "AWAITING_PAYMENT", "CONFIRMED_BALANCE_DUE", "CONFIRMED_PAID"];
 const OPEN = ["PENDING_APPROVAL", "AWAITING_PAYMENT", "PAYMENT_SUBMITTED", "CONFIRMED_BALANCE_DUE", "CONFIRMED_PAID"];
@@ -25,12 +26,17 @@ const HISTORY: Record<string, string> = {
 };
 
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
-  const user = await requireUser("VIEW_OPERATIONS");
+  const user = await requireUser(["CALENDAR", "BOARDING"]);
   const { id } = await params;
   const sp = await searchParams;
   const b = await bookingDetail(id);
   if (!b) notFound();
-  const manage = can(user.role, "MANAGE_BOOKINGS");
+  const manage = can(user, "BOOKINGS_APPROVE");
+  const money = can(user, "VIEW_MONEY");
+  const pay = can(user, "PAYMENTS");
+  const edit = can(user, "BOOKINGS_CREATE");
+  const del = can(user, "DELETE");
+  const contacts = can(user, "CALENDAR");
   const inv = b.invoices[0];
   const s = b.status;
   const bands = await prisma.ageBand.findMany({ orderBy: { minAge: "desc" } });
@@ -48,7 +54,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const steps = [
     { label: "Requested", when: `${fmtDateTime(b.createdAt)} · ${SOURCE_LABEL[b.source]}`, done: true },
     { label: "Approved & invoiced", when: when("APPROVE") ? fmtDateTime(when("APPROVE")) : idx === 0 ? `Hold ends ${fmtDateTime(b.holdExpiresAt)}` : "–", done: idx >= 1 },
-    { label: b.paymentOption === "ADVANCE" ? "Advance paid" : "Paid", when: idx >= 3 ? tk(Math.min(b.paid, inv?.dueNow ?? b.paid)) : inv ? `Due ${fmtDateTime(inv.dueNowAt)}` : "–", done: idx >= 3 },
+    { label: b.paymentOption === "ADVANCE" ? "Advance paid" : "Paid", when: idx >= 3 ? (money ? tk(Math.min(b.paid, inv?.dueNow ?? b.paid)) : "Done") : inv ? `Due ${fmtDateTime(inv.dueNowAt)}` : "–", done: idx >= 3 },
     { label: "Balance paid", when: idx >= 4 ? "Paid in full" : inv?.balanceAt ? `Due ${fmtDateTime(inv.balanceAt)}` : "–", done: idx >= 4 },
     { label: "Checked in", when: b.checkedInAt ? fmtDateTime(b.checkedInAt) : `${fmtDate(b.tripDate)}, 13:00`, done: idx >= 5 },
   ];
@@ -74,9 +80,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {manage && CHANGEABLE.includes(s) && <a href={`${here}/edit`} className="btn-ghost">Change booking</a>}
-          {inv && <a href={`/admin/invoices?id=${inv.id}`} className="btn-ghost">Invoice {inv.number}{inv.revision > 1 ? ` rev ${inv.revision}` : ""}</a>}
-          {inv && <a href={`/admin/invoices/${inv.id}/print`} className="btn-ghost"><Icon name="print" size={16} />Print</a>}
+          {edit && CHANGEABLE.includes(s) && <a href={`${here}/edit`} className="btn-ghost">Change booking</a>}
+          {money && inv && <a href={`/admin/invoices?id=${inv.id}`} className="btn-ghost">Invoice {inv.number}{inv.revision > 1 ? ` rev ${inv.revision}` : ""}</a>}
+          {money && inv && <a href={`/admin/invoices/${inv.id}/print`} className="btn-ghost"><Icon name="print" size={16} />Print</a>}
+          {del && <DeleteButton entity="Booking" id={b.id} what={`booking ${b.reference} with its guests, invoices and payments`} back={here} after="/admin/bookings" />}
         </div>
       </header>
 
@@ -111,7 +118,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {b.checkoutNotes && <p className="mt-2 text-sm text-ink-2">Check-out notes: {b.checkoutNotes}</p>}
           </Card>
 
-          <Card title="Price & payments" action={<span className="text-[13px] text-ink-muted">{b.paymentOption === "ADVANCE" ? "Advance chosen" : "Full payment chosen"}</span>}>
+          {money && <Card title="Price & payments" action={<span className="text-[13px] text-ink-muted">{b.paymentOption === "ADVANCE" ? "Advance chosen" : "Full payment chosen"}</span>}>
             <div className="flex flex-col gap-2.5">
               {b.lines.map((l) => (
                 <div key={l.id} className={`flex justify-between text-sm ${l.kind === "DISCOUNT" ? "text-rose-ink" : "text-ink-2"}`}>
@@ -138,7 +145,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                       <span className="text-xs text-ink-muted">{p.invoiceNumber} · {fmtDateTime(p.createdAt)}</span>
                     </div>
                     {p.rejectReason && <span className="text-xs text-rose-ink">{p.rejectReason}</span>}
-                    {p.status === "SUBMITTED" && manage && (
+                    {del && <div><DeleteButton entity="Payment" id={p.id} what={`this ${p.isRefund ? "refund" : "payment"} (${tk(p.amountReceived ?? p.amountClaimed)})`} back={here} after={here} small /></div>}
+                    {p.status === "SUBMITTED" && pay && (
                       <form action={verifyPaymentAction.bind(null, p.id)} className="flex flex-wrap items-end gap-2">
                         <input type="hidden" name="back" value={here} />
                         <label className="label">Amount that arrived<input name="received" inputMode="numeric" defaultValue={p.amountClaimed} className="input w-36" /></label>
@@ -152,7 +160,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               </div>
             )}
 
-            {manage && inv && ["AWAITING_PAYMENT", "PAYMENT_SUBMITTED", "CONFIRMED_BALANCE_DUE"].includes(s) && (
+            {pay && inv && ["AWAITING_PAYMENT", "PAYMENT_SUBMITTED", "CONFIRMED_BALANCE_DUE"].includes(s) && (
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm font-semibold text-lake">Record a bank payment</summary>
                 <form action={manualPaymentAction} className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -165,7 +173,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 </form>
               </details>
             )}
-            {manage && b.paid > 0 && (
+            {pay && b.paid > 0 && (
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm font-semibold text-lake">Record a refund</summary>
                 <form action={refundAction} className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -177,7 +185,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 </form>
               </details>
             )}
-          </Card>
+          </Card>}
 
           <Card title="Guests & IDs" action={<span className={`text-[13px] font-semibold ${idsRecorded >= adults.length ? "text-leaf-ink" : "text-amber-ink"}`}>{idsRecorded} of {adults.length} adult IDs recorded</span>}>
             <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] items-center gap-x-3 gap-y-2 text-sm">
@@ -196,16 +204,16 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </div>
 
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
-          <NextStep b={b} manage={manage} here={here} bound={bound} />
+          {money && <NextStep b={b} manage={manage} here={here} bound={bound} />}
 
           <Card title="Lead guest">
             <div className="flex flex-col gap-1.5 text-sm">
               <div className="font-medium">{b.leadGuest.name}</div>
-              <div><a href={`tel:${b.leadGuest.mobile}`}>{b.leadGuest.mobile}</a> · <a href={`https://wa.me/88${b.leadGuest.mobile.replace(/^\+?88/, "")}`}>WhatsApp</a></div>
-              {b.leadGuest.email && <div className="text-ink-2">{b.leadGuest.email}</div>}
+              {contacts && <div><a href={`tel:${b.leadGuest.mobile}`}>{b.leadGuest.mobile}</a> · <a href={`https://wa.me/88${b.leadGuest.mobile.replace(/^\+?88/, "")}`}>WhatsApp</a></div>}
+              {contacts && b.leadGuest.email && <div className="text-ink-2">{b.leadGuest.email}</div>}
               <div className="text-ink-2">NID {maskId(leadNid)}</div>
               {b.leadGuest.emergencyContact && <div className="text-ink-2">Emergency: {b.leadGuest.emergencyContact}</div>}
-              <a href={`/admin/guests?id=${b.leadGuestId}`} className="text-[13px] font-semibold">{b.earlierTrips ? `${b.earlierTrips} other trip${b.earlierTrips > 1 ? "s" : ""} · view guest` : "View guest"}</a>
+              {contacts && <a href={`/admin/guests?id=${b.leadGuestId}`} className="text-[13px] font-semibold">{b.earlierTrips ? `${b.earlierTrips} other trip${b.earlierTrips > 1 ? "s" : ""} · view guest` : "View guest"}</a>}
             </div>
           </Card>
 

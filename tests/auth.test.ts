@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { base32Decode, base32Encode, newTotpSecret, totp, verifyTotp } from "@/server/auth/totp";
 import { createSessionToken, readSessionToken } from "@/server/auth/session";
-import { can } from "@/server/auth/permissions";
+import { ALL_CAPS, BUILT_IN_ROLES, can, canAny } from "@/server/auth/permissions";
 
 describe("password", () => {
   it("verifies correct and rejects wrong", () => {
@@ -33,23 +33,43 @@ describe("totp", () => {
 
 describe("session token", () => {
   it("round-trips, expires, and rejects tampering", () => {
-    const t = createSessionToken("u1", "MANAGER", 1000);
-    expect(readSessionToken(t, 2000)).toMatchObject({ uid: "u1", role: "MANAGER" });
+    const t = createSessionToken("u1", 1000);
+    expect(readSessionToken(t, 2000)).toMatchObject({ uid: "u1" });
     expect(readSessionToken(t, 1000 + 13 * 3600_000)).toBeNull();
     const [body, sig] = t.split(".");
-    const forged = Buffer.from(JSON.stringify({ uid: "u1", role: "ADMIN", exp: 9e15 })).toString("base64url");
+    const forged = Buffer.from(JSON.stringify({ uid: "u2", exp: 9e15 })).toString("base64url");
     expect(readSessionToken(`${forged}.${sig}`, 2000)).toBeNull();
     expect(readSessionToken(`${body}.x`, 2000)).toBeNull();
     expect(readSessionToken(undefined)).toBeNull();
   });
 });
 
-describe("role matrix (PRD §4)", () => {
-  it("front desk cannot approve or change settings", () => {
-    expect(can("FRONT_DESK", "CREATE_BOOKING")).toBe(true);
-    expect(can("FRONT_DESK", "MANAGE_BOOKINGS")).toBe(false);
-    expect(can("MANAGER", "MANAGE_BOOKINGS")).toBe(true);
-    expect(can("MANAGER", "ADMIN_SETTINGS")).toBe(false);
-    expect(can("ADMIN", "ADMIN_SETTINGS")).toBe(true);
+describe("admin types", () => {
+  const type = (key: string) => {
+    const r = BUILT_IN_ROLES.find((x) => x.key === key)!;
+    return { adminRole: { key: r.key, capabilities: r.capabilities as string[] } };
+  };
+  it("Super Admin can do everything, even permissions added later", () => {
+    expect(can({ adminRole: { key: "SUPER_ADMIN", capabilities: [] } }, "DELETE")).toBe(true);
+    expect(ALL_CAPS.every((c) => can(type("SUPER_ADMIN"), c))).toBe(true);
+  });
+  it("Regular Admin approves and sends invoices, but has no settings, staff, log or delete", () => {
+    const a = type("ADMIN");
+    expect(can(a, "BOOKINGS_APPROVE")).toBe(true);
+    expect(can(a, "PAYMENTS")).toBe(true);
+    expect(can(a, "FOOD_ORDER")).toBe(true);
+    for (const c of ["SETTINGS", "STAFF", "AUDIT", "DELETE", "REPORTS"] as const) expect(can(a, c)).toBe(false);
+  });
+  it("Booking Manager only checks in/out and runs the kitchen; no calendar", () => {
+    const m = type("BOOKING_MANAGER");
+    expect(can(m, "BOARDING")).toBe(true);
+    expect(can(m, "KITCHEN")).toBe(true);
+    for (const c of ["CALENDAR", "BOOKINGS_CREATE", "BOOKINGS_APPROVE", "PAYMENTS", "VIEW_MONEY", "FOOD_ORDER"] as const) expect(can(m, c)).toBe(false);
+    expect(canAny(m, ["CALENDAR", "BOARDING"])).toBe(true);
+  });
+  it("a custom type gets exactly what was ticked", () => {
+    const acc = { adminRole: { key: null, capabilities: ["PAYMENTS", "REPORTS"] } };
+    expect(can(acc, "REPORTS")).toBe(true);
+    expect(can(acc, "BOOKINGS_APPROVE")).toBe(false);
   });
 });
