@@ -74,8 +74,18 @@ export default async function Home() {
             <select name="adults" defaultValue="4" className={fieldInput}>{Array.from({ length: 16 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{num(n, lang)}</option>)}</select></label>
           <label className={`${field} rounded-xl bg-dune md:rounded-none md:border-r md:border-dune-line md:bg-transparent`}>{c.searchChildren}
             <select name="children" defaultValue="0" className={fieldInput}>{Array.from({ length: 9 }, (_, i) => i).map((n) => <option key={n} value={n}>{num(n, lang)}</option>)}</select></label>
-          <label className={`${field} col-span-2 rounded-xl bg-dune md:col-span-1 md:rounded-none md:bg-transparent`}>{c.searchPackage}
-            <select name="type" className={fieldInput}><option value="SHARED">{c.searchShared}</option><option value="FULL_BOAT">{c.searchFull}</option></select></label>
+          <fieldset className={`${field} col-span-2 rounded-xl bg-dune md:col-span-1 md:rounded-none md:bg-transparent`}>
+            <legend className="sr-only">{c.searchPackage}</legend>
+            <span aria-hidden="true">{c.searchPackage}</span>
+            <span className="grid grid-cols-2 gap-1.5 normal-case tracking-normal">
+              {([["SHARED", c.searchShared], ["FULL_BOAT", c.searchFull]] as const).map(([v, l], i) => (
+                <label key={v} className="cursor-pointer">
+                  <input type="radio" name="type" value={v} defaultChecked={i === 0} className="peer sr-only" />
+                  <span className="flex h-9 items-center justify-center rounded-lg border-2 border-dune-rule bg-white px-1.5 text-center text-[13px] font-semibold leading-tight text-ink-2 peer-checked:border-pine peer-checked:bg-pine peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-pine-2">{l}</span>
+                </label>
+              ))}
+            </span>
+          </fieldset>
           <button className="col-span-2 h-[52px] rounded-[14px] bg-pine px-8 text-base font-semibold text-white hover:bg-pine-2 md:col-span-1 md:h-auto md:min-h-[64px] md:rounded-2xl">{c.searchButton}</button>
         </form>
         {c.searchNote && <p className="mx-1 mt-3.5 text-[13px] text-ink-muted">{c.searchNote}</p>}

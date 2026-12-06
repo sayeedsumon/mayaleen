@@ -316,7 +316,7 @@ export async function extendDeadline(bookingId: string, newDeadline: Date, actor
   });
 }
 
-// ---------- Food packages on full boat (FR-A15, BR-07/08) ----------
+// ---------- Food packages on Full Boat (FR-A15, BR-07/08) ----------
 
 async function _setFoodPackages(bookingId: string, foodGuests: GuestCount[], actor: string, now = new Date()) {
   return prisma.$transaction(async (tx) => {

@@ -76,7 +76,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         <label className="label flex-[1_1_140px] text-xs font-semibold text-ink-muted">Trip dates
           <select name="when" defaultValue={sp.when ?? ""} className="input"><option value="">Upcoming</option><option value="past">Past</option><option value="all">All dates</option></select></label>
         <label className="label flex-[1_1_140px] text-xs font-semibold text-ink-muted">Package
-          <select name="type" defaultValue={sp.type ?? ""} className="input"><option value="">Shared + full boat</option><option value="SHARED">Shared</option><option value="FULL_BOAT">Full boat</option></select></label>
+          <select name="type" defaultValue={sp.type ?? ""} className="input"><option value="">Shared + Full Boat</option><option value="SHARED">Shared</option><option value="FULL_BOAT">Full Boat</option></select></label>
         <label className="label flex-[1_1_140px] text-xs font-semibold text-ink-muted">Source
           <select name="source" defaultValue={sp.source ?? ""} className="input"><option value="">Any source</option>{Object.entries(SOURCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <button className="btn self-end">Search</button>
@@ -111,7 +111,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                     <div className="text-xs text-ink-muted">{b.leadGuest.mobile} · {SOURCE_LABEL[b.source]}</div>
                   </td>
                   <td className="border-b border-hair px-2 py-3.5">
-                    <div>{b.type === "FULL_BOAT" ? "Full boat" : `Shared · ${b.nights.map((n) => n.cabin.name.replace("Cabin ", "")).join(", ")}`}</div>
+                    <div>{b.type === "FULL_BOAT" ? "Full Boat" : `Shared · ${b.nights.map((n) => n.cabin.name.replace("Cabin ", "")).join(", ")}`}</div>
                     <div className="text-xs text-ink-muted">{adults} adults{b.guests.length > adults ? `, ${b.guests.length - adults} children` : ""}</div>
                   </td>
                   <td className="border-b border-hair px-2 py-3.5"><StatusChip status={b.status} /></td>

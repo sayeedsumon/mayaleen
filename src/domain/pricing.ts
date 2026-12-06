@@ -99,13 +99,13 @@ export interface FullBoatQuoteInput {
   discount?: { amount: number; reason: string };
 }
 
-/** Full boat: boat rate + food guests x food rate (by band) - discount. */
+/** Full Boat: boat rate + food guests x food rate (by band) - discount. */
 export function quoteFullBoat(cfg: PricingConfig, input: FullBoatQuoteInput): Quote {
   const { date, foodGuests } = input;
   const dayType = dayTypeOf(date, cfg.holidays);
   const boat = rateFor(cfg, date, "FULL_BOAT");
   const lines: QuoteLine[] = [
-    { kind: "PACKAGE", description: "Full boat", qty: 1, unitPrice: boat, total: boat },
+    { kind: "PACKAGE", description: "Full Boat", qty: 1, unitPrice: boat, total: boat },
   ];
   const food = rateFor(cfg, date, "FULL_BOAT_FOOD");
   for (const g of foodGuests) {

@@ -69,7 +69,7 @@ async function bookingVars(bookingId: string) {
     due: money(inv?.dueNow ?? 0, l), deadline: when(b.paymentDueAt ?? inv?.dueNowAt, l),
     balance: money(inv?.balance ?? 0, l), balanceAt: when(inv?.balanceAt ?? b.balanceDueAt, l),
     place: c("meetingPoint", l) || "Rangamati", phone: c("phone", l), review: c("facebook", l) || SITE(),
-    pkg: b.type === "FULL_BOAT" ? "full boat" : "shared", guests: String(b.guests.length),
+    pkg: b.type === "FULL_BOAT" ? "Full Boat" : "shared", guests: String(b.guests.length),
     total: money(inv?.total ?? b.lines.reduce((n, x) => n + x.total, 0), "en"), hold: when(b.holdExpiresAt, "en"),
   });
   return { b, lang, vars };

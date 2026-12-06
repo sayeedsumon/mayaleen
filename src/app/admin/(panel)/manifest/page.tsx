@@ -60,7 +60,7 @@ export default async function ManifestPage({ searchParams }: { searchParams: Pro
           {m.bookings.map((b) => (
             <div key={b.id} className="flex flex-col gap-2">
               <div className="bg-sand-2 px-2.5 py-2 text-[13px] font-semibold">
-                {b.reference} · {b.leadGuest.name} · {b.leadGuest.mobile} · {b.type === "FULL_BOAT" ? "full boat" : b.nights.map((n) => n.cabin.name).join(", ")}
+                {b.reference} · {b.leadGuest.name} · {b.leadGuest.mobile} · {b.type === "FULL_BOAT" ? "Full Boat" : b.nights.map((n) => n.cabin.name).join(", ")}
               </div>
               <table className="w-full border-collapse text-[13px]">
                 <thead><tr className="text-left text-xs text-ink-2">

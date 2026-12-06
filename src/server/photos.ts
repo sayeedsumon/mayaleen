@@ -7,7 +7,7 @@ export const PLACE_LABEL: Record<Place, string> = {
   HERO: "Home – top picture",
   INTRO: "Home – welcome pictures",
   SHARED: "Home – shared cabins card",
-  WHOLE: "Home – whole boat card",
+  WHOLE: "Home – Full Boat card",
   ONBOARD: "Home – “On board” picture",
   GALLERY: "Home – gallery",
   REACH: "Home – “How to reach” background",

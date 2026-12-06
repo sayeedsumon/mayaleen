@@ -69,7 +69,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <Stat href="#queue" label="Awaiting payment" value={d.awaiting.length} note={d.awaiting.length ? `${tk(awaitingDue)} due` : "Nothing owed"} />
         <Stat href="/admin/boarding" tone="lake" label="Next boarding"
           value={d.nextDate ? (d.nextDate === d.today ? "Today" : fmtDate(d.nextDate)) : "None"}
-          note={d.nextGroup.length ? `${d.nextGroup.map((b) => (b.type === "FULL_BOAT" ? "Full boat" : `${b.nights.length} cabins`)).join(" + ")} · ${plural(d.nextGroup.reduce((n, b) => n + b.guests.length, 0), "guest")} · 13:00` : "No confirmed trips"} />
+          note={d.nextGroup.length ? `${d.nextGroup.map((b) => (b.type === "FULL_BOAT" ? "Full Boat" : `${b.nights.length} cabins`)).join(" + ")} · ${plural(d.nextGroup.reduce((n, b) => n + b.guests.length, 0), "guest")} · 13:00` : "No confirmed trips"} />
       </div>
 
       <div className="flex flex-wrap items-start gap-5">
@@ -98,7 +98,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                 <Chip tone="amber">Approve</Chip>
                 <div className="min-w-[240px] flex-1">
                   <a href={`/admin/bookings/${b.id}`} className="text-[15px] font-semibold text-ink no-underline hover:underline">{b.leadGuest.name} · {fmtDate(b.tripDate)}</a>
-                  <div className="text-[13px] text-ink-2">{b.reference} · {b.type === "FULL_BOAT" ? "Full boat" : "Shared"} · {tk(total)} · {b.source.toLowerCase().replace("_", "-")}</div>
+                  <div className="text-[13px] text-ink-2">{b.reference} · {b.type === "FULL_BOAT" ? "Full Boat" : "Shared"} · {tk(total)} · {b.source.toLowerCase().replace("_", "-")}</div>
                 </div>
                 <div className="text-xs font-semibold text-amber-ink">Hold ends {fmtTime(b.holdExpiresAt)} ({countdown(b.holdExpiresAt, now)})</div>
                 {manage && (
@@ -154,7 +154,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             <div className="flex flex-col gap-4">
               {d.nextGroup.map((b) => (
                 <div key={b.id} className="flex flex-col gap-2.5">
-                  <a href={`/admin/bookings/${b.id}`} className="font-semibold text-ink no-underline hover:underline">{b.leadGuest.name} · {b.type === "FULL_BOAT" ? "full boat" : `${b.nights.length} cabins`}</a>
+                  <a href={`/admin/bookings/${b.id}`} className="font-semibold text-ink no-underline hover:underline">{b.leadGuest.name} · {b.type === "FULL_BOAT" ? "Full Boat" : `${b.nights.length} cabins`}</a>
                   <Check ok={b.paid >= (b.invoices[0]?.total ?? 1)}>{b.paid >= (b.invoices[0]?.total ?? 1) ? `Paid in full · ${tk(b.paid)}` : `Balance ${tk((b.invoices[0]?.total ?? 0) - b.paid)} not paid`}</Check>
                   <Check ok={b.idsRecorded >= b.adults && b.adults > 0}>NIDs collected: {b.idsRecorded} of {b.adults} adults</Check>
                   <Check ok>Meals: {b.meals} per sitting</Check>
@@ -181,7 +181,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                         <span key={i} className={`h-2 rounded ${c === "confirmed" ? "bg-lake" : c === "held" ? "bg-amber" : "border-[1.5px] border-[#9AA4A1]"}`} />
                       ))}
                     </span>
-                    <span className="w-24 text-right text-ink-2">{w.full ? "Full boat" : sold === 0 ? "Open" : w.cabins.length - sold < 2 ? "Sold out" : `${w.cabins.length - sold} free`}</span>
+                    <span className="w-24 text-right text-ink-2">{w.full ? "Full Boat" : sold === 0 ? "Open" : w.cabins.length - sold < 2 ? "Sold out" : `${w.cabins.length - sold} free`}</span>
                   </a>
                 );
               })}

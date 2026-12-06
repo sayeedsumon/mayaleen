@@ -20,7 +20,7 @@ export interface DateAvailability {
   freeCabinIds: string[];
   /** BR-04/06: shared bookings need >= 2 free cabins. */
   canBookShared: boolean;
-  /** BR-02/03: full boat needs every active cabin free. */
+  /** BR-02/03: Full Boat needs every active cabin free. */
   canBookFullBoat: boolean;
 }
 
@@ -128,7 +128,7 @@ export function validateFullBoat(
   req: FullBoatRequest,
   settings: Settings,
 ): CabinInfo[] {
-  if (!avail.canBookFullBoat) throw new RuleError("UNAVAILABLE", "Full boat not available on this date");
+  if (!avail.canBookFullBoat) throw new RuleError("UNAVAILABLE", "Full Boat not available on this date");
   const total = req.guests.reduce((n, g) => n + g.count, 0);
   const food = req.foodGuests.reduce((n, g) => n + g.count, 0);
   if (total < 1) throw new RuleError("MIN_GUESTS", "At least 1 guest required");

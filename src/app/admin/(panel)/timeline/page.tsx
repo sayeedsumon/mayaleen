@@ -26,7 +26,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
       const full = n.booking.type === "FULL_BOAT";
       return {
         date, kind: "booked", bookingId: n.bookingId, held: STATUS[n.booking.status]?.held ?? false,
-        label: full ? `Full boat · ${n.booking.leadGuest.name}` : n.booking.leadGuest.name, ref: n.booking.reference,
+        label: full ? `Full Boat · ${n.booking.leadGuest.name}` : n.booking.leadGuest.name, ref: n.booking.reference,
       };
     }),
   }));

@@ -54,7 +54,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <Card title="Cabins sold per night" action={
         <div className="flex gap-3.5 text-xs text-ink-2">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-lake" />Shared</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-lake-deep" />Full boat</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-lake-deep" />Full Boat</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[#E8C27E]" />Not yet approved</span>
         </div>
       }>
@@ -80,7 +80,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <Bars rows={(["FRIDAY", "THU_SAT", "SUN_WED", "HOLIDAY"] as const).map((k) => ({ label: DAYTYPE_LABEL[k], value: r.byDayType[k], text: tk(r.byDayType[k]) }))} />
         </Card>
         <Card title="Revenue by package">
-          <Bars rows={[{ label: "Shared cabins", value: r.byPackage.SHARED, text: tk(r.byPackage.SHARED) }, { label: "Full boat", value: r.byPackage.FULL_BOAT, text: tk(r.byPackage.FULL_BOAT) }]} />
+          <Bars rows={[{ label: "Shared cabins", value: r.byPackage.SHARED, text: tk(r.byPackage.SHARED) }, { label: "Full Boat", value: r.byPackage.FULL_BOAT, text: tk(r.byPackage.FULL_BOAT) }]} />
         </Card>
         <Card title="Bookings by source">
           {r.sourceTotal === 0 ? <Empty>No bookings.</Empty> : (
@@ -105,7 +105,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             {r.owed.map(({ b, due }) => (
               <tr key={b.id}>
                 <td className="border-b border-hair px-5 py-3 font-medium"><a href={`/admin/bookings/${b.id}`} className="text-ink no-underline hover:underline">{b.leadGuest.name}</a></td>
-                <td className="border-b border-hair px-2 py-3 text-ink-2">{fmtDate(b.tripDate)} · {b.type === "FULL_BOAT" ? "full boat" : `${b.nights.length} cabins`}</td>
+                <td className="border-b border-hair px-2 py-3 text-ink-2">{fmtDate(b.tripDate)} · {b.type === "FULL_BOAT" ? "Full Boat" : `${b.nights.length} cabins`}</td>
                 <td className="border-b border-hair px-2 py-3 text-ink-2">{fmtDateTime(b.status === "CONFIRMED_BALANCE_DUE" ? b.balanceDueAt : b.paymentDueAt)}</td>
                 <td className="tabnum border-b border-hair px-5 py-3 text-right">{tk(due)}</td>
               </tr>

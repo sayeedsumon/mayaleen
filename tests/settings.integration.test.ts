@@ -54,7 +54,7 @@ describe("invoice editing (reviseInvoice)", () => {
     const inv2 = await wf.reviseInvoice(b.id, {
       paymentOption: "ADVANCE",
       lines: [
-        { kind: "PACKAGE", description: "Full boat", qty: 1, unitPrice: 55000 },
+        { kind: "PACKAGE", description: "Full Boat", qty: 1, unitPrice: 55000 },
         { kind: "FOOD", description: "Food package, Adult", qty: 6, unitPrice: 2500 },
         { kind: "DISCOUNT", description: "Discount: Corporate rate", qty: 1, unitPrice: 5000 },
       ],
@@ -68,11 +68,11 @@ describe("invoice editing (reviseInvoice)", () => {
     const b = await fullBoat();
     await wf.approveBooking(b.id, "m", { now: NOW });
     await expect(wf.reviseInvoice(b.id, { paymentOption: "FULL", lines: [
-      { kind: "PACKAGE", description: "Full boat", qty: 1, unitPrice: 1000 },
+      { kind: "PACKAGE", description: "Full Boat", qty: 1, unitPrice: 1000 },
       { kind: "DISCOUNT", description: "Discount:", qty: 1, unitPrice: 10 },
     ] }, "m", NOW)).rejects.toMatchObject({ code: "DISCOUNT_REASON" });
     await expect(wf.reviseInvoice(b.id, { paymentOption: "FULL", lines: [
-      { kind: "PACKAGE", description: "Full boat", qty: 1, unitPrice: 1000 },
+      { kind: "PACKAGE", description: "Full Boat", qty: 1, unitPrice: 1000 },
       { kind: "DISCOUNT", description: "Discount: x", qty: 1, unitPrice: 2000 },
     ] }, "m", NOW)).rejects.toMatchObject({ code: "NEGATIVE_TOTAL" });
   });
@@ -81,7 +81,7 @@ describe("invoice editing (reviseInvoice)", () => {
     const inv = await wf.approveBooking(b.id, "m", { paymentOption: "FULL", now: NOW });
     await wf.recordManualPayment(b.id, { amount: inv.total }, "m", NOW);
     await wf.reviseInvoice(b.id, { paymentOption: "FULL", lines: [
-      { kind: "PACKAGE", description: "Full boat", qty: 1, unitPrice: 55000 },
+      { kind: "PACKAGE", description: "Full Boat", qty: 1, unitPrice: 55000 },
       { kind: "FOOD", description: "Food package, Adult", qty: 10, unitPrice: 2500 },
     ] }, "m", NOW);
     expect((await prisma.booking.findUniqueOrThrow({ where: { id: b.id } })).status).toBe("CONFIRMED_BALANCE_DUE");
@@ -90,7 +90,7 @@ describe("invoice editing (reviseInvoice)", () => {
     const b = await fullBoat();
     const inv = await wf.approveBooking(b.id, "m", { now: NOW });
     const due = new Date("2026-12-03T12:00:00Z");
-    await wf.reviseInvoice(b.id, { paymentOption: "FULL", dueNowAt: due, lines: [{ kind: "PACKAGE", description: "Full boat", qty: 1, unitPrice: inv.total }] }, "m", NOW);
+    await wf.reviseInvoice(b.id, { paymentOption: "FULL", dueNowAt: due, lines: [{ kind: "PACKAGE", description: "Full Boat", qty: 1, unitPrice: inv.total }] }, "m", NOW);
     expect((await prisma.booking.findUniqueOrThrow({ where: { id: b.id } })).holdExpiresAt?.toISOString()).toBe(due.toISOString());
   });
 });

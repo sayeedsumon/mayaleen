@@ -66,7 +66,7 @@ export async function requestBookingAction(form: FormData) {
     console.error(e);
     redirect(back(here, "error", "Something went wrong. Please try again or call us."));
   }
-  redirect(`/booking/${token}?new=1`);
+  redirect(`/booking/${token}/thanks?for=request`);
 }
 
 async function bookingByToken(token: string) {
@@ -101,30 +101,34 @@ export async function uploadProofAction(token: string, form: FormData) {
     const b = await bookingByToken(token);
     const amount = Number(str(form, "amount").replace(/[^0-9]/g, ""));
     if (!amount) throw new RuleError("AMOUNT", "Enter the amount you sent");
-    const file = form.get("file");
-    let blob: { mime: string; data: Buffer } | null = null;
-    if (file && typeof file === "object" && "arrayBuffer" in file && (file as File).size > 0) {
-      const f = file as File;
-      if (f.size > MAX) throw new RuleError("FILE_SIZE", "The screenshot must be 4 MB or smaller");
+    const read = async (v: FormDataEntryValue | null, what: string) => {
+      if (!v || typeof v !== "object" || !("arrayBuffer" in v) || (v as File).size === 0) return null;
+      const f = v as File;
+      if (f.size > MAX) throw new RuleError("FILE_SIZE", `The ${what} must be 4 MB or smaller`);
       const data = Buffer.from(await f.arrayBuffer());
       const mime = sniff(data);
-      if (!mime) throw new RuleError("FILE_TYPE", "Use a JPG, PNG or PDF file");
-      blob = { mime, data };
-    }
+      if (!mime) throw new RuleError("FILE_TYPE", `Use a JPG, PNG or PDF file for the ${what}`);
+      return { mime, data };
+    };
+    const blob = await read(form.get("file"), "screenshot");
+    if (!blob) throw new RuleError("NO_SCREENSHOT", "Add a screenshot of the transfer");
+    const nids = (await Promise.all(form.getAll("nids").slice(0, 6).map((v) => read(v, "NID photo")))).filter((x): x is NonNullable<typeof x> => !!x);
     const at = str(form, "transferAt");
     const p = await wf.submitProof(b.id, {
       amountClaimed: amount, txnId: str(form, "txnId").slice(0, 64) || undefined,
       senderName: str(form, "sender").slice(0, 100) || undefined, senderBank: str(form, "bank").slice(0, 60) || undefined,
       transferAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) ? new Date(Date.parse(`${at}:00Z`) - 6 * 3_600_000) : undefined,
     }, "guest");
-    if (blob) {
-      await prisma.proofFile.create({ data: { paymentId: p.id, mime: blob.mime, size: blob.data.length, data: new Uint8Array(blob.data) } });
-      await prisma.payment.update({ where: { id: p.id }, data: { proofUrl: `/admin/proofs/${p.id}` } });
+    await prisma.proofFile.create({ data: { paymentId: p.id, mime: blob.mime, size: blob.data.length, data: new Uint8Array(blob.data) } });
+    await prisma.payment.update({ where: { id: p.id }, data: { proofUrl: `/admin/proofs/${p.id}` } });
+    if (nids.length) {
+      await prisma.guestDocument.createMany({ data: nids.map((n) => ({ bookingId: b.id, kind: "NID", mime: n.mime, size: n.data.length, data: new Uint8Array(n.data) })) });
+      await writeAudit(prisma, { entity: "Booking", entityId: b.id, action: "NID_UPLOADED", actor: "guest", after: { files: nids.length } });
     }
   } catch (e) {
     redirect(back(path, "error", e instanceof RuleError ? e.message : "Could not send the proof. Please try again.") + "#proof");
   }
-  redirect(`${path}?sent=1#payments`);
+  redirect(`${path}/thanks?for=payment&amount=${encodeURIComponent(str(form, "amount").replace(/[^0-9]/g, ""))}`);
 }
 
 export async function cancelRequestAction(token: string, form: FormData) {

@@ -42,6 +42,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const contacts = can(user, "CALENDAR");
   const foodOk = can(user, "FOOD_ORDER");
   const extras = await extrasFor(id);
+  const docs = await prisma.guestDocument.findMany({ where: { bookingId: id }, select: { id: true, kind: true, mime: true, createdAt: true }, orderBy: { createdAt: "asc" } });
   const foodText = extras.orders.length ? await foodSummaryText(id) : "";
   const inv = b.invoices[0];
   const s = b.status;
@@ -82,7 +83,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <StatusChip status={s} />
           </div>
           <div className="mt-1.5 text-sm text-ink-2">
-            {b.reference} · {fmtDateLong(b.tripDate)} · {b.type === "FULL_BOAT" ? "Full boat" : `Shared, ${b.nights.length} cabins`} · from {SOURCE_LABEL[b.source]}
+            {b.reference} · {fmtDateLong(b.tripDate)} · {b.type === "FULL_BOAT" ? "Full Boat" : `Shared, ${b.nights.length} cabins`} · from {SOURCE_LABEL[b.source]}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -112,7 +113,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {b.nights.map((n) => (
                 <div key={n.id} className="rounded-[10px] bg-sand px-3.5 py-3">
                   <div className="text-xs font-semibold text-ink-muted">{n.cabin.name} · {n.cabin.cabinType.name}</div>
-                  <div className="text-sm font-medium">{b.type === "FULL_BOAT" ? "Full boat" : `${n.guests} guests`}</div>
+                  <div className="text-sm font-medium">{b.type === "FULL_BOAT" ? "Full Boat" : `${n.guests} guests`}</div>
                 </div>
               ))}
               {b.nights.length === 0 && <div className="text-sm text-ink-muted">Cabins released</div>}
@@ -220,6 +221,22 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               </details>
             )}
           </Card>
+
+          {docs.length > 0 && (
+            <Card title={`Guest uploads · ${docs.length}`} action={<span className="text-xs text-ink-muted">NID photos the guest sent. Opening one is logged.</span>}>
+              <div className="flex flex-wrap gap-3">
+                {docs.map((d) => (
+                  <div key={d.id} className="flex flex-col items-start gap-1.5">
+                    <a href={`/admin/documents/${d.id}`} target="_blank" rel="noreferrer" className="flex h-24 w-32 items-center justify-center overflow-hidden rounded-lg border border-line bg-sand text-xs font-semibold">
+                      {d.mime === "application/pdf" ? "PDF" : "View photo"}
+                    </a>
+                    <span className="text-[11px] text-ink-muted">{d.kind} · {fmtDateTime(d.createdAt)}</span>
+                    {del && <DeleteButton entity="GuestDocument" id={d.id} what="this NID upload" back={here} after={here} small />}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
 
           <Card title="Food & extras" action={money && extras.total > 0 ? <span className="text-sm font-semibold">{tk(extras.total)}</span> : undefined}>
             <div className="flex flex-col">

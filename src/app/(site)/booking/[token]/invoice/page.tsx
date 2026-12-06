@@ -26,7 +26,7 @@ export default async function GuestInvoice({ params }: { params: Promise<{ token
         </header>
         <section className="mt-6 grid grid-cols-2 gap-4">
           <div><p className="text-ink-muted">Billed to</p><p className="font-medium">{b.leadGuest.name}</p><p>{b.leadGuest.mobile}</p></div>
-          <div><p className="text-ink-muted">Booking {b.reference}</p><p>{fmtDateLong(b.tripDate)}</p><p>{b.type === "FULL_BOAT" ? "Whole boat" : b.nights.map((n) => n.cabin.name).join(", ")}</p></div>
+          <div><p className="text-ink-muted">Booking {b.reference}</p><p>{fmtDateLong(b.tripDate)}</p><p>{b.type === "FULL_BOAT" ? "Full Boat" : b.nights.map((n) => n.cabin.name).join(", ")}</p></div>
         </section>
         <table className="mt-5 w-full border-collapse">
           <thead className="border-b text-left text-ink-muted"><tr><th className="py-1 font-semibold">Item</th><th className="font-semibold">Qty</th><th className="text-right font-semibold">Amount</th></tr></thead>

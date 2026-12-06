@@ -135,13 +135,37 @@ export function BookBoard({ lang, data, today, prevMonth, nextMonth, initial, er
           </div>
         )}
 
-        <div role="radiogroup" aria-label={DICT[lang].search.package} className="inline-flex self-start rounded-full bg-dune p-[5px]">
-          {(["SHARED", "FULL_BOAT"] as const).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => { setMode(k); setPicked([]); }}
-              className={`h-11 rounded-full px-5 text-[15px] font-semibold md:px-[22px] ${mode === k ? "bg-white text-pine shadow-[0_2px_8px_rgba(8,30,28,0.08)]" : "text-ink-2"}`}>
-              {k === "SHARED" ? DICT[lang].search.shared : DICT[lang].search.full}
-            </button>
-          ))}
+        <div role="radiogroup" aria-label={DICT[lang].search.package} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {(["SHARED", "FULL_BOAT"] as const).map((k) => {
+            const on = mode === k;
+            const price = day ? rateFor(cfg, day, k) : cfg.rates[k].SUN_WED;
+            return (
+              <button key={k} type="button" role="radio" aria-checked={on} onClick={() => { setMode(k); setPicked([]); }}
+                className={`flex items-start gap-3.5 rounded-[20px] border-2 p-4 text-left transition md:p-5 ${on ? "border-pine bg-[#EAF3F0] shadow-[0_8px_24px_rgba(8,30,28,0.10)]" : "border-dune-rule bg-white hover:border-pine-2"}`}>
+                <span className={`flex h-12 w-12 flex-none items-center justify-center rounded-2xl ${on ? "bg-pine text-white" : "bg-dune text-pine"}`}>
+                  {k === "SHARED"
+                    ? <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 20v-8h7v8M14 20v-8h7v8M3 12l3.5-4L10 12M14 12l3.5-4 3.5 4" /></svg>
+                    : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17h18l-2 3H5l-2-3zM5 17V10h14v7M8 10V6h8v4" /></svg>}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className={`text-[19px] font-semibold ${on ? "text-pine" : "text-ink"}`}>{k === "SHARED" ? DICT[lang].search.shared : DICT[lang].search.full}</span>
+                    <span aria-hidden="true" className={`flex h-6 w-6 flex-none items-center justify-center rounded-full border-2 ${on ? "border-pine bg-pine text-white" : "border-dune-rule bg-white"}`}>
+                      {on && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-[13px] leading-[19px] text-ink-2">
+                    {k === "SHARED"
+                      ? (lang === "bn" ? "২ বা তার বেশি কেবিন · খাবারসহ" : "2 or more cabins · food included")
+                      : (lang === "bn" ? `পুরো বোট আপনাদের · ${num(cfg.settings.capacityCap, lang)} জন পর্যন্ত` : `The whole boat for your group · up to ${num(cfg.settings.capacityCap, lang)} guests`)}
+                  </span>
+                  <span className="mt-2 block text-sm font-semibold text-ink">
+                    {day ? "" : (lang === "bn" ? "শুরু " : "from ")}{money(price, lang)} <span className="font-normal text-ink-muted">{k === "SHARED" ? (lang === "bn" ? "জনপ্রতি" : "per guest") : (lang === "bn" ? "প্রতি ট্রিপ" : "per trip")}</span>
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <section aria-labelledby="cal-h" className={card}>

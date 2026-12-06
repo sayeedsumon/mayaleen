@@ -21,6 +21,7 @@ export const DELETABLE = {
   SitePhoto: { label: "Website photo", after: "/admin/settings/photos" },
   MenuItem: { label: "Menu item", after: "/admin/settings/food-menu" },
   FoodOrder: { label: "Food order", after: "/admin/kitchen" },
+  GuestDocument: { label: "Guest NID upload", after: "/admin/bookings" },
 } as const;
 export type DeletableEntity = keyof typeof DELETABLE;
 export const isDeletable = (e: string): e is DeletableEntity => e in DELETABLE;
@@ -39,6 +40,7 @@ async function plan(entity: DeletableEntity, id: string, actor: string): Promise
           nights: { include: { cabin: { select: { name: true } } } },
           invoices: { include: { payments: true }, orderBy: { revision: "asc" } },
           foodOrders: { include: { lines: true } }, extraCharges: true,
+          documents: { select: { id: true, kind: true, mime: true, size: true, createdAt: true } },
         },
       });
       if (!b) throw new RuleError("NOT_FOUND", "Already deleted");
@@ -154,6 +156,11 @@ async function plan(entity: DeletableEntity, id: string, actor: string): Promise
         label: `Food order for ${o.booking.reference} · ${o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")}`,
         snapshot: o, run: () => prisma.foodOrder.delete({ where: { id } }),
       };
+    }
+    case "GuestDocument": {
+      const d = await prisma.guestDocument.findUnique({ where: { id }, select: { id: true, kind: true, mime: true, size: true, createdAt: true, booking: { select: { reference: true } } } });
+      if (!d) throw new RuleError("NOT_FOUND", "Already deleted");
+      return { label: `${d.kind} upload for ${d.booking.reference}`, snapshot: { ...d, file: "deleted (personal data is not kept)" }, run: () => prisma.guestDocument.delete({ where: { id } }) };
     }
     case "SitePhoto": {
       const p = await prisma.sitePhoto.findUnique({ where: { id }, select: { id: true, place: true, alt: true, mime: true, width: true, height: true, size: true, createdAt: true } });

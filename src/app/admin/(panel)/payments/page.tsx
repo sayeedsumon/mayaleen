@@ -84,7 +84,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
               <div>
                 <div className="eyebrow">Proof uploaded {fmtDateTime(current.createdAt)}</div>
                 <h2 id="pv-h" className="mt-0.5 font-display text-2xl font-semibold">{bk.leadGuest.name} · {bk.status === "CONFIRMED_BALANCE_DUE" ? "balance" : current.invoice.balance > 0 ? "advance" : "full payment"}</h2>
-                <div className="mt-1 text-[13px] text-ink-2"><a href={`/admin/bookings/${bk.id}`}>{bk.reference}</a> · {fmtDate(bk.tripDate)} · {bk.type === "FULL_BOAT" ? "full boat" : bk.nights.map((n) => n.cabin.name).join(", ")} · invoice {current.invoice.number}</div>
+                <div className="mt-1 text-[13px] text-ink-2"><a href={`/admin/bookings/${bk.id}`}>{bk.reference}</a> · {fmtDate(bk.tripDate)} · {bk.type === "FULL_BOAT" ? "Full Boat" : bk.nights.map((n) => n.cabin.name).join(", ")} · invoice {current.invoice.number}</div>
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-xl bg-sand px-4 py-3.5 text-sm">
                 <div><div className="text-xs font-semibold text-ink-muted">Guest says they sent</div><div className="font-semibold">{tk(current.amountClaimed)}</div></div>

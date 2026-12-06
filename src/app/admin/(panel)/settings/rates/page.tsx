@@ -6,7 +6,7 @@ import { iso, loadPricingConfig } from "@/server/config";
 import { prisma } from "@/server/db";
 import { holidayAction, overrideAction, saveRatesAction } from "../../../_actions/settings";
 
-const PKG = [["SHARED", "Shared", "per guest, food included"], ["FULL_BOAT", "Full boat", "per trip, no food"], ["FULL_BOAT_FOOD", "Food package", "per guest, full boat only"]] as const;
+const PKG = [["SHARED", "Shared", "per guest, food included"], ["FULL_BOAT", "Full Boat", "per trip, no food"], ["FULL_BOAT_FOOD", "Food package", "per guest, Full Boat only"]] as const;
 const DAYS = ["SUN_WED", "THU_SAT", "FRIDAY", "HOLIDAY"] as const;
 
 export default async function RatesPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; qd?: string; qa?: string; qc?: string }> }) {
@@ -143,7 +143,7 @@ export default async function RatesPage({ searchParams }: { searchParams: Promis
             <div className="font-semibold text-ink">{fmtDate(qd)} · {DAYTYPE_LABEL[dayTypeOf(qd, qcfg.holidays)]}{qHoliday ? ` · ${qHoliday.name}` : ""}</div>
             {shared.lines.map((l, i) => <div key={i} className="flex justify-between"><span>{l.qty} × {l.description.replace("Shared package, ", "")} · {tk(l.unitPrice)}</span><span>{tk(l.total)}</span></div>)}
             <div className="flex justify-between border-t border-line pt-1.5 text-[15px] font-semibold text-ink"><span>Shared total</span><span>{tk(shared.total)}</span></div>
-            <div className="flex justify-between"><span>Full boat + food for {qa + qc}</span><span>{tk(full.total)}</span></div>
+            <div className="flex justify-between"><span>Full Boat + food for {qa + qc}</span><span>{tk(full.total)}</span></div>
           </div>
         </Card>
       </div>

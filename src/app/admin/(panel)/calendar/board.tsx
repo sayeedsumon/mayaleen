@@ -82,7 +82,7 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
     let label = "Open"; let tone = "text-leaf-ink"; let bg = "bg-white";
     if (i.past) { label = "Past"; tone = "text-ink-muted"; bg = "bg-sand"; }
     else if (d.blockReason) { label = "Blocked"; tone = "text-[#5B3A1E]"; bg = "bg-[#EEEAE2]"; }
-    else if (i.av.mode === "FULL_BOAT") { label = "Full boat"; tone = "text-lake-dark"; bg = "bg-[#EEF5F3]"; }
+    else if (i.av.mode === "FULL_BOAT") { label = "Full Boat"; tone = "text-lake-dark"; bg = "bg-[#EEF5F3]"; }
     else if (i.av.freeCabinIds.length === active.length) { label = "Open"; }
     else if (i.av.canBookShared) { label = `${i.av.freeCabinIds.length} of ${active.length} free`; tone = "text-lake-dark"; }
     else { label = "Sold out"; tone = "text-rose-ink"; bg = "bg-[#FBF6F4]"; }
@@ -251,7 +251,7 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
             {sel.d.bookings.map((b) => (
               <a key={b.id} href={`/admin/bookings/${b.id}`} className="mt-3 flex items-center gap-2.5 rounded-[10px] bg-sand px-3 py-2.5 text-ink no-underline hover:text-ink">
                 <span className="text-[13px] font-semibold">{b.reference}</span>
-                <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">{b.lead} · {b.type === "FULL_BOAT" ? "Full boat" : `${b.cabinIds.length} cabins`}, {b.guests} guests</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">{b.lead} · {b.type === "FULL_BOAT" ? "Full Boat" : `${b.cabinIds.length} cabins`}, {b.guests} guests</span>
                 <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS[b.status]?.[1] ?? "bg-sand-2"}`}>{STATUS[b.status]?.[0] ?? b.status}</span>
               </a>
             ))}
@@ -287,7 +287,7 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
                   return (
                     <button key={k} type="button" role="radio" aria-checked={on} disabled={!enabled} onClick={() => setMode(k)}
                       className={`flex flex-col items-start gap-0.5 rounded-[10px] px-3 py-2.5 text-left text-ink disabled:cursor-not-allowed disabled:opacity-55 ${on ? "border-2 border-lake bg-lake-faint" : "border border-field bg-white"}`}>
-                      <span className="text-sm font-semibold">{k === "SHARED" ? "Shared cabins" : "Full boat"}</span>
+                      <span className="text-sm font-semibold">{k === "SHARED" ? "Shared cabins" : "Full Boat"}</span>
                       <span className="text-xs text-ink-muted">
                         {k === "SHARED" ? (enabled ? `${sel.av.freeCabinIds.length} cabins free` : "Not available") : enabled ? `${tk(rateFor(cfg, day, "FULL_BOAT"))} + food` : "Cabins already sold"}
                       </span>

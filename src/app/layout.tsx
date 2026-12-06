@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 
 export const metadata = {
   title: "Mayaleen · Floating villa on Kaptai Lake",
-  description: "Glass-walled cabins, a rooftop deck and a jacuzzi on Kaptai Lake, Rangamati. Book shared cabins or the whole boat.",
+  description: "Glass-walled cabins, a rooftop deck and a jacuzzi on Kaptai Lake, Rangamati. Book shared cabins or the Full Boat.",
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

@@ -28,7 +28,7 @@ export default async function FindBooking({ searchParams }: { searchParams: Prom
         <div className="absolute left-[-9999px]" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <label className="label">{k.ref}<input name="reference" required placeholder="MYL-261121-02" className="input h-12 uppercase" /></label>
         <label className="label">{k.mobile}<input name="mobile" required inputMode="tel" placeholder="01XXXXXXXXX" className="input h-12" /></label>
-        <button className="s-s-btn h-12">{k.send}</button>
+        <button className="s-btn h-12">{k.send}</button>
       </form>
       {c.phone && <a href={`tel:${c.phone}`} className="text-sm font-semibold">{k.help} {c.phone}</a>}
       <p className="text-xs text-ink-muted">{DICT[lang].book.holdNote.replace("{h}", "12")}</p>

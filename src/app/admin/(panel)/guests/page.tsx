@@ -90,7 +90,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
               {g.bookings.map((b) => (
                 <a key={b.id} href={`/admin/bookings/${b.id}`} className="flex flex-wrap items-center gap-3 border-t border-hair py-3 text-ink no-underline hover:text-ink">
                   <span className="w-[110px] text-sm font-semibold">{fmtDate(b.tripDate)}</span>
-                  <span className="min-w-[180px] flex-1 text-[13px] text-ink-2">{b.type === "FULL_BOAT" ? "Full boat" : `Shared · ${b.nights.map((n) => n.cabin.name).join(", ")}`} · {plural(b.guests.length, "guest")}</span>
+                  <span className="min-w-[180px] flex-1 text-[13px] text-ink-2">{b.type === "FULL_BOAT" ? "Full Boat" : `Shared · ${b.nights.map((n) => n.cabin.name).join(", ")}`} · {plural(b.guests.length, "guest")}</span>
                   <StatusChip status={b.status} />
                   <span className="tabnum w-24 text-right text-sm">{b.invoices[0] ? tk(b.invoices[0].total) : "–"}</span>
                 </a>

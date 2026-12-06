@@ -87,7 +87,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
                       <span className="text-[15px] font-semibold">{b.leadGuest.name}</span>
                       {b.status === "CHECKED_IN" ? <Chip tone="lake">Checked in</Chip> : b.outstanding > 0 ? <Chip tone="amber">{money ? `${tk(b.outstanding)} due` : "Payment due"}</Chip> : <Chip tone="leaf">Paid</Chip>}
                     </span>
-                    <span className="text-[13px] text-ink-2">{b.reference} · {b.type === "FULL_BOAT" ? "Full boat" : b.nights.map((n) => n.cabin.name).join(", ")} · {plural(b.guests.length, "guest")}</span>
+                    <span className="text-[13px] text-ink-2">{b.reference} · {b.type === "FULL_BOAT" ? "Full Boat" : b.nights.map((n) => n.cabin.name).join(", ")} · {plural(b.guests.length, "guest")}</span>
                     <span className={`text-xs font-semibold ${b.idsRecorded >= b.adults ? "text-leaf-ink" : "text-amber-ink"}`}>{b.idsRecorded} of {b.adults} NIDs recorded</span>
                   </a>
                 );
@@ -129,7 +129,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
                   back={back}
                   paid={money ? tk(selected.paidAmount) : "Payment"}
                   adultsBooked={selected.adults}
-                  cabins={selected.type === "FULL_BOAT" ? ["Whole boat", ...selected.nights.map((n) => n.cabin.name)] : selected.nights.map((n) => n.cabin.name)}
+                  cabins={selected.type === "FULL_BOAT" ? ["Full Boat", ...selected.nights.map((n) => n.cabin.name)] : selected.nights.map((n) => n.cabin.name)}
                   lead={{ name: selected.leadGuest.name, nid: decryptField(selected.leadGuest.nid) ?? "" }}
                   emergency={selected.leadGuest.emergencyContact ?? ""}
                 />

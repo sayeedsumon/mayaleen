@@ -244,6 +244,7 @@ model Booking {
   invoices     Invoice[]
   foodOrders   FoodOrder[]
   extraCharges ExtraCharge[]
+  documents    GuestDocument[]
 
   @@index([tripDate, status])
 }
@@ -509,4 +510,18 @@ model Notification {
 model AppSetting {
   key   String @id
   value String
+}
+
+/// Files a guest uploads on their booking page (e.g. NID photos). Staff-only.
+model GuestDocument {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  kind      String   @default("NID")
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([bookingId])
 }

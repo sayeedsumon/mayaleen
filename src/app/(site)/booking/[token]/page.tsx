@@ -4,6 +4,7 @@ import { guestBooking } from "@/server/queries";
 import { getContent, getLang } from "@/server/site-content";
 import { cancelRequestAction, choosePaymentAction, uploadProofAction } from "../../actions";
 import { CopyButton } from "./copy-button";
+import { ProofForm } from "./proof-form";
 
 export const metadata = { title: "My booking · Mayaleen", robots: { index: false } };
 
@@ -124,30 +125,11 @@ export default async function MyBooking({ params, searchParams }: {
       )}
 
       {needsPay && inv && (
-        <form id="proof" action={uploadProofAction.bind(null, token)} aria-labelledby="up-h" className="rounded-3xl border border-dune-line bg-white flex flex-col gap-3 p-4">
-          <h2 id="up-h" className="text-[17px] font-semibold">{t.proofTitle}</h2>
-          <div className="absolute left-[-9999px]" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-          <label className="label">{t.amountSent}<input name="amount" required inputMode="numeric" defaultValue={amountNow || ""} className="input h-12 text-base" /></label>
-          <div className="grid grid-cols-2 gap-2.5">
-            <label className="label">{t.sentAt}<input name="transferAt" type="datetime-local" className="input h-12 text-base" /></label>
-            <label className="label">{t.txn}<input name="txnId" placeholder={t.txnPh} className="input h-12 text-base" /></label>
-          </div>
-          <label className="label">{t.sender}<input name="sender" placeholder={t.senderPh} className="input h-12 text-base" /></label>
-          <label className="label">{t.from}
-            <select name="bank" className="input h-12 text-base" defaultValue="">
-              <option value="" disabled>{t.choose}</option>
-              {["BRAC Bank", "Dutch-Bangla Bank", "City Bank", "Islami Bank", "Sonali Bank", "Eastern Bank", "bKash (to bank)", "Nagad (to bank)"].map((x) => <option key={x}>{x}</option>)}
-              <option>{t.other}</option>
-            </select>
-          </label>
-          <label className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-[#9DB9B4] bg-lake-faint p-[18px] text-center">
-            <span className="text-[15px] font-semibold text-lake-dark">{t.screenshot}</span>
-            <span className="text-xs text-ink-2">{t.screenshotHint}</span>
-            <input type="file" name="file" accept="image/jpeg,image/png,application/pdf" className="mt-1 w-full max-w-[260px] text-sm" />
-          </label>
-          <button className="s-s-btn h-[52px] text-base">{t.sendProof}</button>
-          <p className="text-center text-xs text-ink-muted">{t.pauseNote}</p>
-        </form>
+        <ProofForm action={uploadProofAction.bind(null, token)} amountNow={amountNow} t={{
+          proofTitle: t.proofTitle, amountSent: t.amountSent, sentAt: t.sentAt, txn: t.txn, txnPh: t.txnPh, sender: t.sender, senderPh: t.senderPh,
+          from: t.from, choose: t.choose, other: t.other, screenshot: t.screenshot, screenshotHint: t.screenshotHint, optional2: t.optional2,
+          nidTitle: t.nidTitle, nidHint: t.nidHint, sendProof: t.sendProof, pauseNote: t.pauseNote, sending: t.sending, needScreenshot: t.needScreenshot, tooBig: t.tooBig,
+        }} />
       )}
 
       {inv && (

@@ -37,7 +37,7 @@ export default async function InvoicePrint({ params }: { params: Promise<{ id: s
         </header>
         <section className="mt-6 grid grid-cols-2 gap-4">
           <div><p className="text-ink-muted">Billed to</p><p className="font-medium">{b.leadGuest.name}</p><p>{b.leadGuest.mobile}</p>{b.leadGuest.email && <p>{b.leadGuest.email}</p>}</div>
-          <div><p className="text-ink-muted">Booking {b.reference}</p><p>Trip date: {fmtDateLong(b.tripDate)}</p><p>{b.type === "FULL_BOAT" ? "Full boat" : "Shared cabins"} · 2 days / 1 night</p></div>
+          <div><p className="text-ink-muted">Booking {b.reference}</p><p>Trip date: {fmtDateLong(b.tripDate)}</p><p>{b.type === "FULL_BOAT" ? "Full Boat" : "Shared cabins"} · 2 days / 1 night</p></div>
         </section>
         <p className="mt-4">Guests: {Object.entries(guests).map(([k, v]) => `${v} ${k}`).join(", ")}</p>
         {b.nights.length > 0 && <p>Cabins: {b.nights.map((n) => `${n.cabin.name} (${n.cabin.cabinType.name})`).join(", ")}</p>}

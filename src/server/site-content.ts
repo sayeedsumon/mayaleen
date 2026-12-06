@@ -34,7 +34,7 @@ export const FIELDS = {
 
   // ---------- Search engines & sharing ----------
   seoTitle: text("Home page title (browser tab, Google, Facebook shares)", "Mayaleen · Floating villa on Kaptai Lake", "মায়ালীন · কাপ্তাই হ্রদের ভাসমান ভিলা"),
-  seoDescription: text("Home page description (Google, Facebook shares)", "Glass-walled cabins, a rooftop deck and a jacuzzi on Kaptai Lake, Rangamati. Book shared cabins or the whole boat.", "রাঙামাটির কাপ্তাই হ্রদে কাঁচঘেরা কেবিন, ছাদের ডেক আর জাকুজি। শেয়ার্ড কেবিন বা পুরো বোট বুক করুন।", { long: true }),
+  seoDescription: text("Home page description (Google, Facebook shares)", "Glass-walled cabins, a rooftop deck and a jacuzzi on Kaptai Lake, Rangamati. Book shared cabins or the Full Boat.", "রাঙামাটির কাপ্তাই হ্রদে কাঁচঘেরা কেবিন, ছাদের ডেক আর জাকুজি। শেয়ার্ড কেবিন বা পুরো বোট বুক করুন।", { long: true }),
   boatSeoTitle: text("Boat page title", "The boat, packages and itinerary · Mayaleen", "বোট, প্যাকেজ ও ভ্রমণসূচি · মায়ালীন"),
   bookSeoTitle: text("Booking page title", "Check dates and book · Mayaleen", "তারিখ দেখুন ও বুক করুন · মায়ালীন"),
 
@@ -76,7 +76,7 @@ export const FIELDS = {
   searchChildren: text("Children label", "Children (4–10)", "শিশু (৪–১০)"),
   searchPackage: text("Package label", "Package", "প্যাকেজ"),
   searchShared: text("Option: shared cabins", "Shared cabins", "শেয়ার্ড কেবিন"),
-  searchFull: text("Option: whole boat", "Whole boat", "পুরো বোট"),
+  searchFull: text("Option: Full Boat", "Full Boat", "পুরো বোট"),
   searchButton: text("Button", "Check availability", "খালি আছে কি না দেখুন"),
   searchNote: text("Note under the bar", "Live prices for your date. Shared cabins need 2 or more cabins. No payment until we confirm.", "আপনার তারিখের দাম সঙ্গে সঙ্গে দেখুন। শেয়ার্ড বুকিংয়ে কমপক্ষে ২টি কেবিন লাগে। আমরা নিশ্চিত না করা পর্যন্ত কোনো টাকা দিতে হবে না।", { long: true }),
 
@@ -90,7 +90,7 @@ export const FIELDS = {
   showIntro: toggle("Show this section"),
   introEyebrow: text("Small heading", "Welcome aboard", "স্বাগতম"),
   introTitle: text("Heading", "Glass walls, open water, and *nothing on the schedule* but the lake.", "কাঁচের দেয়াল, খোলা পানি, আর *হ্রদ ছাড়া কোনো তাড়া নেই*।", { help: ITALIC }),
-  introText: text("Text", "Mayaleen is a houseboat that leaves Rangamati at lunchtime and anchors in the quiet of Kaptai Lake for the night. Share it with other travellers cabin by cabin, or take the whole boat for your family, friends or team.", "মায়ালীন একটি হাউসবোট, যা দুপুরে রাঙামাটি থেকে ছেড়ে রাতটা কাপ্তাই হ্রদের নিরিবিলিতে নোঙর করে। অন্য অতিথিদের সাথে কেবিন শেয়ার করুন, অথবা পরিবার, বন্ধু বা অফিসের জন্য পুরো বোট নিন।", { long: true }),
+  introText: text("Text", "Mayaleen is a houseboat that leaves Rangamati at lunchtime and anchors in the quiet of Kaptai Lake for the night. Share it with other travellers cabin by cabin, or take the Full Boat for your family, friends or team.", "মায়ালীন একটি হাউসবোট, যা দুপুরে রাঙামাটি থেকে ছেড়ে রাতটা কাপ্তাই হ্রদের নিরিবিলিতে নোঙর করে। অন্য অতিথিদের সাথে কেবিন শেয়ার করুন, অথবা পরিবার, বন্ধু বা অফিসের জন্য পুরো বোট নিন।", { long: true }),
   introStats: list("Big numbers", [{ id: "value", label: "Number" }, { id: "label", label: "Text under it" }],
     [["{guests}", "guests at most, so it never feels crowded"], ["13:00", "boarding in Rangamati"], ["11:00", "check-out on day two"]],
     [["{guests}", "জন পর্যন্ত, তাই কখনো ভিড় লাগে না"], ["১:০০", "রাঙামাটিতে ওঠা"], ["১১:০০", "দ্বিতীয় দিন চেক আউট"]],
@@ -105,17 +105,17 @@ export const FIELDS = {
   sharedTitle: text("Shared: title", "Shared cabins", "শেয়ার্ড কেবিন"),
   sharedText: text("Shared: text", "Book 2 or more cabins for your group. Children 4–10 pay half, under 4 are free.", "আপনার দলের জন্য ২ বা তার বেশি কেবিন নিন। ৪–১০ বছরের শিশু অর্ধেক, ৪ বছরের নিচে ফ্রি।", { long: true }),
   sharedButton: text("Shared: button", "Choose cabins", "কেবিন বাছুন"),
-  fullTag: text("Whole boat: badge", "Up to {n} guests", "{n} জন পর্যন্ত", { help: "{n} = guest limit" }),
-  fullTitle: text("Whole boat: title", "The whole boat", "পুরো বোট"),
-  fullText: text("Whole boat: text", "For families, friends and office trips. Add meals for {food} per guest.", "পরিবার, বন্ধু ও অফিসের ট্রিপের জন্য। খাবার জনপ্রতি {food}।", { long: true, help: "{food} = meal price per guest" }),
-  fullButton: text("Whole boat: button", "Book the boat", "পুরো বোট বুক করুন"),
+  fullTag: text("Full Boat: badge", "Up to {n} guests", "{n} জন পর্যন্ত", { help: "{n} = guest limit" }),
+  fullTitle: text("Full Boat: title", "Full Boat", "পুরো বোট"),
+  fullText: text("Full Boat: text", "For families, friends and office trips. Add meals for {food} per guest.", "পরিবার, বন্ধু ও অফিসের ট্রিপের জন্য। খাবার জনপ্রতি {food}।", { long: true, help: "{food} = meal price per guest" }),
+  fullButton: text("Full Boat: button", "Book the boat", "পুরো বোট বুক করুন"),
   priceFrom: text("Word before the price", "from", "শুরু"),
   perGuest: text("“per guest”", "per guest", "জনপ্রতি"),
   perTrip: text("“per trip”", "per trip", "প্রতি ট্রিপ"),
   daySunWed: text("Day type: Sunday–Wednesday", "Sun – Wed", "রবি – বুধ"),
   dayThuSat: text("Day type: Thursday & Saturday", "Thu / Sat", "বৃহস্পতি / শনি"),
   dayFri: text("Day type: Friday & holidays", "Fri & holidays", "শুক্র ও ছুটির দিন"),
-  priceStrip: text("Price line under the cards", "{shared} shared cabins · {full} whole boat", "শেয়ার্ড কেবিন {shared} · পুরো বোট {full}", { help: "{shared} and {full} = that day's prices" }),
+  priceStrip: text("Price line under the cards", "{shared} shared cabins · {full} Full Boat", "শেয়ার্ড কেবিন {shared} · পুরো বোট {full}", { help: "{shared} and {full} = that day's prices" }),
 
   // ---------- Home: on board ----------
   showOnboard: toggle("Show this section"),
@@ -195,10 +195,10 @@ export const FIELDS = {
   colFood: text("Price table: “Food” column", "Food", "খাবার"),
   sharedRow: text("Price table: shared row", "Shared cabins", "শেয়ার্ড কেবিন"),
   sharedSub: text("Price table: shared note", "per guest · book 2 or more cabins", "জনপ্রতি · ২ বা তার বেশি কেবিন"),
-  fullRow: text("Price table: whole boat row", "Whole boat", "পুরো বোট"),
-  fullSub: text("Price table: whole boat note", "per trip · up to {n} guests", "প্রতি ট্রিপ · {n} জন পর্যন্ত"),
+  fullRow: text("Price table: Full Boat row", "Full Boat", "পুরো বোট"),
+  fullSub: text("Price table: Full Boat note", "per trip · up to {n} guests", "প্রতি ট্রিপ · {n} জন পর্যন্ত"),
   foodIncl: text("Price table: shared food", "Included, fixed menu", "অন্তর্ভুক্ত, নির্দিষ্ট মেনু"),
-  foodOpt: text("Price table: whole boat food", "{price} per guest, optional", "জনপ্রতি {price}, ঐচ্ছিক"),
+  foodOpt: text("Price table: Full Boat food", "{price} per guest, optional", "জনপ্রতি {price}, ঐচ্ছিক"),
   incTitle: text("“Included” heading", "Included", "অন্তর্ভুক্ত"),
   incList: list("Included", [{ id: "item", label: "Item" }],
     [["Cabin for the night, AC"], ["Lunch, snacks, dinner and breakfast (shared trips)"], ["Kayaks, fishing gear and life jackets"], ["Sunset cruise and the day-two tourist boat"]],
@@ -232,6 +232,21 @@ export const FIELDS = {
   bookLead: text("Booking page: text", "Prices update as you choose. Nothing to pay until we confirm your booking.", "আপনি বাছাই করলেই দাম বদলাবে। আমরা নিশ্চিত না করা পর্যন্ত কোনো টাকা দিতে হবে না।", { long: true }),
   findTitle: text("Find my booking: headline", "Find my booking", "আমার বুকিং খুঁজুন"),
   findLead: text("Find my booking: text", "Enter your booking reference and mobile number. We'll text the private link to that number.", "বুকিং রেফারেন্স ও মোবাইল নম্বর দিন। ওই নম্বরে আমরা ব্যক্তিগত লিংক এসএমএস করব।", { long: true }),
+
+  // ---------- Thank-you pages ----------
+  thanksRequestTitle: text("After a booking request: headline", "Thank you! *We're reviewing your request*", "ধন্যবাদ! *আমরা আপনার অনুরোধ দেখছি*", { help: ITALIC }),
+  thanksRequestText: text("After a booking request: text", "Your cabins are held while we check the details. We usually confirm within a few hours and text your invoice to {mobile}.", "বিস্তারিত দেখার সময় আপনার কেবিন ধরে রাখা আছে। সাধারণত কয়েক ঘণ্টার মধ্যে নিশ্চিত করে {mobile} নম্বরে ইনভয়েস এসএমএস করি।", { long: true, help: "{mobile} = the guest's number" }),
+  thanksRequestSteps: list("After a booking request: what happens next", [{ id: "step", label: "Step" }],
+    [["We review your request and send your invoice by SMS."], ["Pay by bank transfer within the time on the invoice. Full, or a 50% advance."], ["Upload the transfer screenshot on your booking page."], ["Board at 13:00. Bring the NID of every adult."]],
+    [["আমরা অনুরোধ দেখে এসএমএসে ইনভয়েস পাঠাব।"], ["ইনভয়েসে দেওয়া সময়ের মধ্যে ব্যাংক ট্রান্সফারে দিন। পুরো, বা ৫০% অগ্রিম।"], ["বুকিং পেজে ট্রান্সফারের স্ক্রিনশট দিন।"], ["দুপুর ১টায় উঠুন। প্রত্যেক প্রাপ্তবয়স্কের এনআইডি আনুন।"]]),
+  thanksPaymentTitle: text("After sending a payment: headline", "Thank you! *We're checking your payment*", "ধন্যবাদ! *আমরা আপনার পেমেন্ট দেখছি*", { help: ITALIC }),
+  thanksPaymentText: text("After sending a payment: text", "We have your proof for {amount}. Your deadline is paused while we check it with the bank. We'll text you as soon as it's confirmed.", "{amount}-এর প্রমাণ পেয়েছি। ব্যাংকের সাথে মিলিয়ে দেখা পর্যন্ত আপনার সময়সীমা থেমে আছে। নিশ্চিত হলেই এসএমএস করব।", { long: true, help: "{amount} = the amount the guest sent" }),
+  thanksPaymentSteps: list("After sending a payment: what happens next", [{ id: "step", label: "Step" }],
+    [["We match your transfer with our bank account."], ["You get an SMS when it's confirmed."], ["Your booking page shows what is paid and anything still due."], ["Board at 13:00. Bring the NID of every adult."]],
+    [["আমরা আপনার ট্রান্সফার আমাদের ব্যাংকের সাথে মিলিয়ে দেখি।"], ["নিশ্চিত হলে এসএমএস পাবেন।"], ["বুকিং পেজে কত দেওয়া হয়েছে ও কত বাকি দেখা যাবে।"], ["দুপুর ১টায় উঠুন। প্রত্যেক প্রাপ্তবয়স্কের এনআইডি আনুন।"]]),
+  thanksNext: text("“What happens next” heading", "What happens next", "এরপর কী হবে"),
+  thanksButton: text("Button to the booking page", "View my booking", "আমার বুকিং দেখুন"),
+  thanksSave: text("Note about the private link", "Keep this page's link: it is private to you and shows your booking at any time.", "এই পেজের লিংক রেখে দিন: এটি শুধু আপনার এবং যেকোনো সময় বুকিং দেখায়।", { long: true }),
 
   // ---------- Terms ----------
   termsTitle: text("Terms page: headline", "Terms", "শর্তাবলি"),
@@ -270,6 +285,7 @@ export const SECTIONS: { id: string; group: string; title: string; keys: Content
   { id: "boatPrices", group: "Boat page", title: "Prices & what's included", keys: ["boatPkEyebrow", "boatPkTitle", "colPackage", "colFood", "sharedRow", "sharedSub", "fullRow", "fullSub", "foodIncl", "foodOpt", "incTitle", "incList", "notIncTitle", "notIncList", "ageFree", "ageFull", "payNote"] },
   { id: "boatItinerary", group: "Boat page", title: "Itinerary & closing box", keys: ["showItinerary", "itEyebrow", "itTitle", "day1Title", "day1", "day2Title", "day2", "showReady", "readyTitle", "readyText", "readyButton"] },
   { id: "booking", group: "Other pages", title: "Booking pages", keys: ["bookEyebrow", "bookTitle", "bookLead", "findTitle", "findLead"], photos: ["BOOK"] },
+  { id: "thanks", group: "Other pages", title: "Thank-you pages", keys: ["thanksRequestTitle", "thanksRequestText", "thanksRequestSteps", "thanksPaymentTitle", "thanksPaymentText", "thanksPaymentSteps", "thanksNext", "thanksButton", "thanksSave"] },
   { id: "terms", group: "Other pages", title: "Terms & cancellation", keys: ["termsTitle", "terms", "cancelTitle", "cancellation"] },
 ];
 
