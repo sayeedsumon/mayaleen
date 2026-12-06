@@ -39,12 +39,12 @@ export async function manualPaymentAction(form: FormData) {
     const id = str(form, "bookingId") || (await bookingByRef(str(form, "reference"))).id;
     await wf.recordManualPayment(id, {
       amount: int(form, "amount"), txnId: str(form, "txnId") || undefined, senderName: str(form, "sender") || undefined,
-      transferAt: dhakaLocal(str(form, "transferAt")),
+      transferAt: dhakaLocal(str(form, "transferAt")), method: str(form, "method") || "BANK",
     }, user.id);
   } catch (e) {
     fail(back, e);
   }
-  finish(back, "Bank payment recorded and verified.");
+  finish(back, "Payment recorded and verified.");
 }
 
 export async function refundAction(form: FormData) {
@@ -61,7 +61,7 @@ export async function refundAction(form: FormData) {
 
 /** Invoice editor payload: lines as JSON from the client editor. */
 export async function reviseInvoiceAction(bookingId: string, form: FormData) {
-  const user = await requireUser("PAYMENTS");
+  const user = await requireUser("BOOKINGS_APPROVE");
   const back = str(form, "back") || "/admin/invoices";
   let inv;
   try {

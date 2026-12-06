@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { writeAudit } from "./audit";
+import { notifyStaff } from "./staff-notify";
 import { Prisma, type BookingSource } from "@prisma/client";
 import {
   RuleError, availabilityFor, checkBookingWindow, initialHoldExpiry, makeReference, nearestDates,
@@ -241,5 +242,12 @@ export async function createBooking(input: CreateBookingInput): Promise<CreatedB
   if (input.channel === "STAFF_PAST") return b; // an earlier trip: tell nobody
   await notify("N-01", b.id);
   await notify("N-02", b.id);
+  if (input.channel === "ONLINE") {
+    await notifyStaff({
+      caps: ["BOOKINGS_APPROVE"], kind: "REQUEST", link: `/admin/bookings/${b.id}`,
+      title: `New booking request · ${input.lead.name}`,
+      body: `${b.reference} · ${input.tripDate} · ${input.type === "FULL_BOAT" ? "Full Boat" : `${input.cabinIds?.length ?? 0} cabins`} · ${input.guests.reduce((n, g) => n + g.count, 0)} guests`,
+    });
+  }
   return b;
 }

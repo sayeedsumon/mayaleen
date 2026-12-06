@@ -5,18 +5,26 @@ import { fmtDateMid, fmtDateTime, plural, tk } from "@/lib/format";
 import { requireUser } from "@/server/auth/current-user";
 import { can } from "@/server/auth/permissions";
 import { decryptField } from "@/server/crypto";
+import { prisma } from "@/server/db";
 import { boardingDay } from "@/server/queries";
-import { checkInAction, checkOutAction, noShowBoardingAction } from "../../_actions/boarding";
+import { checkInAction, noShowBoardingAction } from "../../_actions/boarding";
 import { CheckInForm } from "./check-in-form";
 
 export default async function BoardingPage({ searchParams }: { searchParams: Promise<{ date?: string; booking?: string; ok?: string; error?: string }> }) {
   const user = await requireUser("BOARDING");
   const money = can(user, "VIEW_MONEY");
+  const onBoardNow = await prisma.booking.findMany({
+    where: { status: "CHECKED_IN" },
+    include: { leadGuest: true, guests: true, nights: { include: { cabin: true } } },
+    orderBy: { tripDate: "asc" },
+  });
   const amount = (n: number) => (money ? tk(n) : "Balance");
   const sp = await searchParams;
   const today = toDhakaDate(new Date());
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : today;
   const d = await boardingDay(date);
+  // Everyone on board now, plus whoever checked out on this day (so check-out is always findable).
+  const departures = [...onBoardNow, ...d.departures.filter((x) => !onBoardNow.some((o) => o.id === x.id))];
   const back = `/admin/boarding?date=${date}`;
   const waiting = d.arrivals.filter((b) => b.status !== "CHECKED_IN" && b.status !== "COMPLETED");
   const selected = d.arrivals.find((b) => b.id === sp.booking) ?? waiting.find((b) => b.status === "CONFIRMED_PAID") ?? waiting[0];
@@ -49,23 +57,18 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
 
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
-          <Card title="Checking out · 11:00">
-            {d.departures.length === 0 && <Empty>No one checks out this day.</Empty>}
+          <Card title="On board & checking out">
+            {departures.length === 0 && <Empty>No one is on board or checking out this day.</Empty>}
             <div className="flex flex-col gap-4">
-              {d.departures.map((b) => (
+              {departures.map((b) => (
                 <div key={b.id} className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
-                    <a href={`/admin/bookings/${b.id}`} className="text-[15px] font-semibold text-ink no-underline hover:underline">{b.leadGuest.name} · {b.type === "FULL_BOAT" ? "full boat" : `${b.nights.length} cabins`}</a>
+                    <a href={`/admin/bookings/${b.id}`} className="text-[15px] font-semibold text-ink no-underline hover:underline">{b.leadGuest.name} · {b.type === "FULL_BOAT" ? "Full Boat" : `${b.nights.length} cabins`}</a>
                     <StatusChip status={b.status} />
                   </div>
                   <div className="text-[13px] text-ink-2">{b.reference} · {plural(b.guests.length, "guest")} · boarded {fmtDateTime(b.checkedInAt)}</div>
                   {b.status === "CHECKED_IN" ? (
-                    <form action={checkOutAction.bind(null, b.id)} className="flex flex-col gap-3">
-                      <input type="hidden" name="back" value={back} />
-                      <label className="label">Notes (damages, feedback)<textarea name="notes" className="input min-h-16 py-2" /></label>
-                      <label className="flex items-center gap-2 text-sm text-ink-muted"><input type="checkbox" disabled className="h-[18px] w-[18px]" />Thank-you SMS with review link (comes with SMS setup)</label>
-                      <button className="btn h-11">Check out &amp; complete trip</button>
-                    </form>
+                    <a href={`/admin/bookings/${b.id}/checkout`} className="btn h-11 self-start px-5">Check out &amp; final bill</a>
                   ) : b.checkoutNotes ? <p className="text-[13px] text-ink-2">Notes: {b.checkoutNotes}</p> : null}
                 </div>
               ))}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui";
 
-type Kind = "PACKAGE" | "FOOD" | "SURCHARGE" | "DISCOUNT";
+type Kind = "PACKAGE" | "FOOD" | "SURCHARGE" | "DISCOUNT" | "EXTRA";
 interface Line { kind: Kind; description: string; qty: number; unitPrice: number }
 
 interface Props {

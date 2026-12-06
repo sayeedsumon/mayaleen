@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Banner, Chip, Empty, Icon, PageHeader } from "@/components/ui";
-import { fmtDate, fmtDateTime, tk } from "@/lib/format";
+import { fmtDate, fmtDateTime, tk, plural } from "@/lib/format";
 import { requireUser } from "@/server/auth/current-user";
 import { can } from "@/server/auth/permissions";
 import { loadPricingConfig } from "@/server/config";
@@ -74,7 +74,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                 </div>
                 {can(user, "DELETE") && <div className="mt-2"><DeleteButton entity="Invoice" id={inv.id} what={`invoice ${inv.number} revision ${inv.revision}`} back={`/admin/invoices?id=${inv.id}`} after="/admin/invoices" small /></div>}
                 <div className="mt-1 text-[13px] text-ink-2">
-                  {inv.booking.leadGuest.name} · <a href={`/admin/bookings/${inv.bookingId}`}>{inv.booking.reference}</a> · {fmtDate(inv.booking.tripDate)} · {inv.booking.type === "FULL_BOAT" ? "full boat" : "shared"} · {inv.booking.guests.length} guests
+                  {inv.booking.leadGuest.name} · <a href={`/admin/bookings/${inv.bookingId}`}>{inv.booking.reference}</a> · {fmtDate(inv.booking.tripDate)} · {inv.booking.type === "FULL_BOAT" ? "full boat" : "shared"} · {plural(inv.booking.guests.length, "guest")}
                 </div>
               </div>
               <a href={`/admin/invoices/${inv.id}/print`} className="btn-ghost"><Icon name="print" size={16} />Print / PDF</a>

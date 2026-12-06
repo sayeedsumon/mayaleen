@@ -115,7 +115,7 @@ export async function dashboard(now = new Date()) {
       idsRecorded: b.guests.filter((g) => g.nidOrPassport).length,
       meals: b.type === "SHARED" ? b.guests.length : b.lines.filter((l) => l.kind === "FOOD").reduce((n, l) => n + l.qty, 0),
     })),
-    activity: activity.map((a) => ({ ...a, who: who.get(a.actor) ?? (a.actor === "ONLINE" ? "Website" : a.actor) })),
+    activity: activity.map((a) => ({ ...a, who: a.actorName ?? who.get(a.actor) ?? (a.actor === "ONLINE" ? "Website" : a.actor) })),
     paid,
   };
 }
@@ -269,7 +269,7 @@ export async function bookingDetail(id: string) {
   const who = new Map(users.map((u) => [u.id, u.name]));
   return {
     ...b, paid, outstanding: Math.max(0, total - paid), total, earlierTrips,
-    audit: audit.map((a) => ({ ...a, who: who.get(a.actor) ?? (a.actor === "ONLINE" ? "Website" : a.actor) })),
+    audit: audit.map((a) => ({ ...a, who: a.actorName ?? who.get(a.actor) ?? (a.actor === "ONLINE" ? "Website" : a.actor) })),
   };
 }
 

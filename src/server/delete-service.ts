@@ -19,6 +19,8 @@ export const DELETABLE = {
   Holiday: { label: "Holiday", after: "/admin/settings/rates" },
   DateBlock: { label: "Blocked date", after: "/admin/calendar" },
   SitePhoto: { label: "Website photo", after: "/admin/settings/photos" },
+  MenuItem: { label: "Menu item", after: "/admin/settings/food-menu" },
+  FoodOrder: { label: "Food order", after: "/admin/kitchen" },
 } as const;
 export type DeletableEntity = keyof typeof DELETABLE;
 export const isDeletable = (e: string): e is DeletableEntity => e in DELETABLE;
@@ -36,6 +38,7 @@ async function plan(entity: DeletableEntity, id: string, actor: string): Promise
           leadGuest: true, guests: true, lines: true,
           nights: { include: { cabin: { select: { name: true } } } },
           invoices: { include: { payments: true }, orderBy: { revision: "asc" } },
+          foodOrders: { include: { lines: true } }, extraCharges: true,
         },
       });
       if (!b) throw new RuleError("NOT_FOUND", "Already deleted");
@@ -138,6 +141,19 @@ async function plan(entity: DeletableEntity, id: string, actor: string): Promise
       const d = await prisma.dateBlock.findUnique({ where: { id } });
       if (!d) throw new RuleError("NOT_FOUND", "Already deleted");
       return { label: `Blocked date ${iso(d.tripDate)}`, snapshot: d, run: () => prisma.dateBlock.delete({ where: { id } }) };
+    }
+    case "MenuItem": {
+      const m = await prisma.menuItem.findUnique({ where: { id } });
+      if (!m) throw new RuleError("NOT_FOUND", "Already deleted");
+      return { label: `Menu item ${m.name} (Tk ${m.price})`, snapshot: m, run: () => prisma.menuItem.delete({ where: { id } }) };
+    }
+    case "FoodOrder": {
+      const o = await prisma.foodOrder.findUnique({ where: { id }, include: { lines: true, booking: { select: { reference: true } } } });
+      if (!o) throw new RuleError("NOT_FOUND", "Already deleted");
+      return {
+        label: `Food order for ${o.booking.reference} · ${o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")}`,
+        snapshot: o, run: () => prisma.foodOrder.delete({ where: { id } }),
+      };
     }
     case "SitePhoto": {
       const p = await prisma.sitePhoto.findUnique({ where: { id }, select: { id: true, place: true, alt: true, mime: true, width: true, height: true, size: true, createdAt: true } });

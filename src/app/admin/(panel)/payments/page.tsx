@@ -22,13 +22,13 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     <div className="flex flex-col gap-[18px]">
       <Banner tone="ok">{sp.ok}</Banner>
       <Banner>{sp.error}</Banner>
-      <PageHeader eyebrow="Bank transfers only" title="Payments">
-        {manage && <Link href="?new=payment" className="btn-ghost">Record bank payment</Link>}
+      <PageHeader eyebrow="Bank transfers, cash, bKash and Nagad" title="Payments">
+        {manage && <Link href="?new=payment" className="btn-ghost">Record a payment</Link>}
         {manage && <Link href="?new=refund&tab=refunds" className="btn-ghost">Record refund</Link>}
       </PageHeader>
 
       {manage && sp.new && (
-        <Card title={sp.new === "refund" ? "Record a refund" : "Record a bank payment the guest did not upload"}>
+        <Card title={sp.new === "refund" ? "Record a refund" : "Record a payment the guest did not upload (bank, cash, bKash, Nagad)"}>
           <form action={sp.new === "refund" ? refundAction : manualPaymentAction} className="grid grid-cols-1 gap-3 sm:grid-cols-5">
             <input type="hidden" name="back" value={back} />
             <label className="label">Booking reference<input name="reference" required placeholder="MYL-…" className="input uppercase" /></label>
@@ -36,7 +36,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             <label className="label">{sp.new === "refund" ? "Bank reference" : "Txn / bank ref"}<input name="txnId" required={sp.new === "refund"} className="input" /></label>
             {sp.new === "refund"
               ? <label className="label">Reason<input name="reason" required className="input" /></label>
-              : <label className="label">Sender<input name="sender" className="input" /></label>}
+              : <label className="label">Paid by<select name="method" defaultValue="BANK" className="input"><option value="BANK">Bank transfer</option><option value="CASH">Cash</option><option value="BKASH">bKash</option><option value="NAGAD">Nagad</option></select></label>}
             <button className="btn self-end">{sp.new === "refund" ? "Record refund" : "Record & verify"}</button>
           </form>
         </Card>

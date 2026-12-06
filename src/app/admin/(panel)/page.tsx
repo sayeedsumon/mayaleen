@@ -5,6 +5,7 @@ import { can } from "@/server/auth/permissions";
 import { dashboard } from "@/server/queries";
 import { toDhakaDate } from "@/domain";
 import { approveAction } from "../_actions/booking";
+import { latestNotifications } from "@/server/staff-notify";
 import { CrewToday } from "./crew-today";
 
 const ACTION_LABEL: Record<string, string> = {
@@ -31,6 +32,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           <h1 className="h1 mt-0.5">{hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, {user.name.split(" ")[0]}</h1>
         </header>
         <CrewToday now={now} />
+        <NoticeCard userId={user.id} />
       </div>
     );
   }
@@ -196,8 +198,29 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
               ))}
             </div>
           </Card>
+          <NoticeCard userId={user.id} />
         </div>
       </div>
     </div>
+  );
+}
+
+/** Latest notifications on the dashboard (the bell has them too). */
+async function NoticeCard({ userId }: { userId: string }) {
+  const items = await latestNotifications(userId, 5);
+  return (
+    <Card title="Notifications" pad={false} action={<a href="/admin/notifications" className="text-[13px] font-semibold">See all</a>}>
+      {items.length === 0 ? <Empty>Nothing new.</Empty> : (
+        <ul>
+          {items.map((n) => (
+            <li key={n.id} className={`border-t border-hair px-5 py-3 ${n.readAt ? "" : "bg-lake-faint"}`}>
+              <div className="text-[13px] font-semibold">{n.link ? <a href={n.link} className="text-ink">{n.title}</a> : n.title}</div>
+              {n.body && <div className="mt-0.5 text-xs text-ink-2">{n.body}</div>}
+              <div className="mt-0.5 text-[11px] text-ink-muted">{fmtDateTime(n.createdAt)}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

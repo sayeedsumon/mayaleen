@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { writeAudit } from "@/server/audit";
+import { notifyStaff } from "@/server/staff-notify";
 import { redirect } from "next/navigation";
 import { RuleError, type GuestCount, type PaymentOption } from "@/domain";
 import { createBooking, SlotTakenError } from "@/server/booking-service";
@@ -134,6 +135,7 @@ export async function cancelRequestAction(token: string, form: FormData) {
     if (!b.cancelRequestedAt) {
       await prisma.booking.update({ where: { id: b.id }, data: { cancelRequestedAt: new Date(), cancelRequestReason: str(form, "reason").slice(0, 500) || null } });
       await writeAudit(prisma, { entity: "Booking", entityId: b.id, action: "CANCEL_REQUESTED", actor: "guest", reason: str(form, "reason").slice(0, 500) || null });
+      await notifyStaff({ caps: ["BOOKINGS_APPROVE"], kind: "CANCEL_REQUEST", link: `/admin/bookings/${b.id}`, title: `Guest asked to cancel · ${b.reference}`, body: str(form, "reason").slice(0, 300) || "No reason given." });
     }
   } catch (e) {
     redirect(back(path, "error", e instanceof RuleError ? e.message : "Could not send the request"));

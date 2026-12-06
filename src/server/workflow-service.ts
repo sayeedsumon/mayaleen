@@ -1,5 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { writeAudit } from "./audit";
+import type { Capability } from "./auth/permissions";
+import { notifyStaff } from "./staff-notify";
 import {
   RuleError, assertAdultIds, assertCanCheckIn, balanceDeadline, paymentDeadline,
   quoteFullBoat, splitPayment, toDhakaDate, transition,
@@ -234,7 +236,7 @@ async function _rejectPayment(paymentId: string, reason: string, actor: string, 
 /** Staff record a bank payment the guest did not upload (FR-A13): created already verified. */
 async function _recordManualPayment(
   bookingId: string,
-  input: { amount: number; txnId?: string; transferAt?: Date; senderName?: string },
+  input: { amount: number; txnId?: string; transferAt?: Date; senderName?: string; method?: string },
   actor: string,
   now = new Date(),
 ) {
@@ -251,10 +253,10 @@ async function _recordManualPayment(
       data: {
         invoiceId: invoice.id, amountClaimed: input.amount, amountReceived: input.amount,
         txnId: input.txnId, transferAt: input.transferAt, senderName: input.senderName,
-        status: "VERIFIED", verifiedBy: actor, verifiedAt: now,
+        status: "VERIFIED", verifiedBy: actor, verifiedAt: now, method: input.method ?? "BANK",
       },
     });
-    await audit(tx, bookingId, "MANUAL_PAYMENT", actor, { after: { amount: input.amount } });
+    await audit(tx, bookingId, "MANUAL_PAYMENT", actor, { after: { amount: input.amount, method: input.method ?? "BANK" } });
     return afterVerification(tx, bookingId, actor, now);
   });
 }
@@ -343,7 +345,7 @@ async function _setFoodPackages(bookingId: string, foodGuests: GuestCount[], act
 
 // ---------- Check-in / out (FR-A17..A20) ----------
 
-export async function checkIn(
+async function _checkIn(
   bookingId: string, actor: string,
   adults: { name: string; nidOrPassport: string; cabin?: string }[],
   now = new Date(),
@@ -380,7 +382,7 @@ async function _checkOut(bookingId: string, actor: string, notes?: string, now =
 // ---------- Edit an invoice (FR-A11): change lines, terms, deadlines ----------
 
 export interface InvoiceLineInput {
-  kind: "PACKAGE" | "FOOD" | "SURCHARGE" | "DISCOUNT";
+  kind: "PACKAGE" | "FOOD" | "SURCHARGE" | "DISCOUNT" | "EXTRA";
   description: string;
   qty: number;
   unitPrice: number; // positive number; DISCOUNT lines are subtracted
@@ -556,6 +558,33 @@ export async function recordPastBooking(bookingId: string, actor: string, opts: 
   });
 }
 
+
+// ---------- Staff notifications (the bell) ----------
+
+async function staffEvent(bookingId: string, n: { caps: Capability[]; kind: string; title: string; body?: string; except?: string; soonOnly?: boolean }) {
+  try {
+    const b = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { leadGuest: { select: { name: true } }, nights: { include: { cabin: { select: { name: true } } } }, guests: { select: { id: true } } },
+    });
+    if (!b) return;
+    if (n.soonOnly) {
+      const days = (b.tripDate.getTime() - Date.now()) / 86_400_000;
+      if (days > 2 || days < -1) return; // only trips today, tomorrow or the day after
+    }
+    const what = `${b.reference} · ${b.leadGuest.name} · ${iso(b.tripDate)} · ${b.type === "FULL_BOAT" ? "Full Boat" : b.nights.map((x) => x.cabin.name).join(", ")} · ${b.guests.length} guest${b.guests.length === 1 ? "" : "s"}`;
+    await notifyStaff({ caps: n.caps, kind: n.kind, title: `${n.title} · ${b.leadGuest.name}`, body: n.body ? `${what}. ${n.body}` : what, link: `/admin/bookings/${bookingId}`, except: n.except });
+  } catch (e) {
+    console.error("staffEvent failed", e);
+  }
+}
+
+export async function checkIn(...a: Parameters<typeof _checkIn>) {
+  const r = await _checkIn(...a);
+  await staffEvent(a[0], { caps: ["BOARDING", "BOOKINGS_APPROVE"], kind: "CHECK_IN", title: "Checked in", except: a[1] });
+  return r;
+}
+
 export async function approveBooking(...a: Parameters<typeof _approveBooking>) {
   const r = await _approveBooking(...a); await notify("N-03", a[0]); return r;
 }
@@ -563,19 +592,28 @@ export async function rejectBooking(...a: Parameters<typeof _rejectBooking>) {
   const r = await _rejectBooking(...a); await notify("N-04", a[0], { reason: a[2] }); return r;
 }
 export async function submitProof(...a: Parameters<typeof _submitProof>) {
-  const r = await _submitProof(...a); await notify("N-06", a[0], { claimed: `Tk ${a[1].amountClaimed.toLocaleString("en-US")}` }, { repeatKey: r.id }); return r;
+  const r = await _submitProof(...a); await notify("N-06", a[0], { claimed: `Tk ${a[1].amountClaimed.toLocaleString("en-US")}` }, { repeatKey: r.id });
+  await staffEvent(a[0], { caps: ["PAYMENTS"], kind: "PROOF", title: "Payment proof uploaded", body: `Tk ${a[1].amountClaimed.toLocaleString("en-US")} claimed.` });
+  return r;
 }
 export async function verifyPayment(...a: Parameters<typeof _verifyPayment>) {
-  const r = await _verifyPayment(...a); await afterPayment(await bookingOfPayment(a[0])); return r;
+  const bid = await bookingOfPayment(a[0]);
+  const r = await _verifyPayment(...a); await afterPayment(bid);
+  await staffEvent(bid, { caps: ["BOARDING"], kind: "CONFIRMED", title: "Booking confirmed", soonOnly: true, except: a[2] });
+  return r;
 }
 export async function rejectPayment(...a: Parameters<typeof _rejectPayment>) {
   const r = await _rejectPayment(...a); await notify("N-09", await bookingOfPayment(a[0]), { reason: a[1] }, { repeatKey: a[0] }); return r;
 }
 export async function recordManualPayment(...a: Parameters<typeof _recordManualPayment>) {
-  const r = await _recordManualPayment(...a); await afterPayment(a[0]); return r;
+  const r = await _recordManualPayment(...a); await afterPayment(a[0]);
+  await staffEvent(a[0], { caps: ["BOARDING"], kind: "CONFIRMED", title: "Payment recorded", soonOnly: true, except: a[2] });
+  return r;
 }
 export async function cancelBooking(...a: Parameters<typeof _cancelBooking>) {
-  const r = await _cancelBooking(...a); await notify("N-13", a[0], { what: "cancelled" }, { repeatKey: "cancel" }); return r;
+  const r = await _cancelBooking(...a); await notify("N-13", a[0], { what: "cancelled" }, { repeatKey: "cancel" });
+  await staffEvent(a[0], { caps: ["BOARDING"], kind: "CANCELLED", title: "Booking cancelled", soonOnly: true, except: a[1] });
+  return r;
 }
 export async function setFoodPackages(...a: Parameters<typeof _setFoodPackages>) {
   const r = await _setFoodPackages(...a); await notify("N-13", a[0], { what: "food packages" }, { repeatKey: String(Date.now()) }); return r;
@@ -584,7 +622,9 @@ export async function reviseInvoice(...a: Parameters<typeof _reviseInvoice>) {
   const r = await _reviseInvoice(...a); await notify("N-13", a[0], { what: `invoice revision ${r.revision}` }, { repeatKey: `rev${r.revision}` }); return r;
 }
 export async function changeBooking(...a: Parameters<typeof _changeBooking>) {
-  const r = await _changeBooking(...a); await notify("N-13", a[0], { what: "date, cabins or guests" }, { repeatKey: String(Date.now()) }); return r;
+  const r = await _changeBooking(...a); await notify("N-13", a[0], { what: "date, cabins or guests" }, { repeatKey: String(Date.now()) });
+  await staffEvent(a[0], { caps: ["BOARDING"], kind: "CHANGED", title: "Booking changed", body: "Date, cabins or guests changed.", soonOnly: true, except: a[2] });
+  return r;
 }
 export async function checkOut(...a: Parameters<typeof _checkOut>) {
   const r = await _checkOut(...a); await notify("N-14", a[0]); return r;

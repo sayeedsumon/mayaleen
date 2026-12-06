@@ -67,7 +67,7 @@ export interface CabinInfo {
   active: boolean;
 }
 
-export type LineKind = "PACKAGE" | "FOOD" | "SURCHARGE" | "DISCOUNT";
+export type LineKind = "PACKAGE" | "FOOD" | "SURCHARGE" | "DISCOUNT" | "EXTRA";
 
 export interface QuoteLine {
   kind: LineKind;

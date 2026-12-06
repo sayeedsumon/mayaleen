@@ -61,6 +61,7 @@ enum LineKind {
   FOOD
   SURCHARGE
   DISCOUNT
+  EXTRA
 }
 
 enum InvoiceStatus {
@@ -76,17 +77,18 @@ enum PaymentStatus {
 }
 
 model User {
-  id         String    @id @default(cuid())
-  name       String
-  mobile     String    @unique
-  email      String?   @unique
-  roleId     String
-  adminRole  AdminRole @relation(fields: [roleId], references: [id])
-  pwHash     String
-  totpSecret String?
-  twoFaOn    Boolean   @default(false)
-  active     Boolean   @default(true)
-  createdAt  DateTime  @default(now())
+  id            String         @id @default(cuid())
+  name          String
+  mobile        String         @unique
+  email         String?        @unique
+  roleId        String
+  adminRole     AdminRole      @relation(fields: [roleId], references: [id])
+  notifications Notification[]
+  pwHash        String
+  totpSecret    String?
+  twoFaOn       Boolean        @default(false)
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
 }
 
 /// Admin types (Super Admin, Regular Admin, Booking Manager, and any the owner adds).
@@ -236,10 +238,12 @@ model Booking {
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
-  guests   BookingGuest[]
-  nights   CabinNight[]
-  lines    BookingLine[]
-  invoices Invoice[]
+  guests       BookingGuest[]
+  nights       CabinNight[]
+  lines        BookingLine[]
+  invoices     Invoice[]
+  foodOrders   FoodOrder[]
+  extraCharges ExtraCharge[]
 
   @@index([tripDate, status])
 }
@@ -328,6 +332,8 @@ model Payment {
   verifiedBy     String?
   verifiedAt     DateTime?
   isRefund       Boolean       @default(false)
+  /// BANK, CASH, BKASH, NAGAD
+  method         String        @default("BANK")
   createdAt      DateTime      @default(now())
 
   @@index([txnId])
@@ -422,4 +428,85 @@ model SitePhoto {
   createdAt DateTime @default(now())
 
   @@index([place, sort])
+}
+
+/// Food menu for extra orders (Settings › Food menu).
+model MenuItem {
+  id        String   @id @default(cuid())
+  name      String
+  category  String   @default("Food")
+  price     Int
+  active    Boolean  @default(true)
+  sort      Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+/// Extra food ordered for a confirmed or checked-in booking; the kitchen moves it to SERVED.
+model FoodOrder {
+  id            String          @id @default(cuid())
+  bookingId     String
+  booking       Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  /// NEW, PREPARING, SERVED, CANCELLED
+  status        String          @default("NEW")
+  serveAt       DateTime?
+  note          String?
+  createdBy     String
+  createdByName String
+  servedAt      DateTime?
+  servedByName  String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  lines         FoodOrderLine[]
+
+  @@index([status, createdAt])
+  @@index([bookingId])
+}
+
+model FoodOrderLine {
+  id         String    @id @default(cuid())
+  orderId    String
+  order      FoodOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String?
+  name       String
+  qty        Int
+  unitPrice  Int
+  custom     Boolean   @default(false)
+}
+
+/// Other charges added to a booking: extra guests, items added at check-out.
+model ExtraCharge {
+  id            String   @id @default(cuid())
+  bookingId     String
+  booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  /// EXTRA_GUEST or OTHER
+  kind          String   @default("OTHER")
+  label         String
+  qty           Int
+  unitPrice     Int
+  createdBy     String
+  createdByName String
+  createdAt     DateTime @default(now())
+
+  @@index([bookingId])
+}
+
+/// In-app notifications for staff (the bell).
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  body      String    @default("")
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+/// Small owner settings that are not website text (e.g. kitchen SMS on/off).
+model AppSetting {
+  key   String @id
+  value String
 }

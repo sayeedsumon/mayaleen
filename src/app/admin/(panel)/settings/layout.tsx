@@ -9,7 +9,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
   const items = [
     ...(has("SETTINGS") ? [
       ["/admin/settings/rates", "Rates & holidays"], ["/admin/settings/cabins", "Cabins"], ["/admin/settings/rules", "Booking rules"],
-      ["/admin/settings/bank", "Bank accounts"], ["/admin/settings/website", "Website content"], ["/admin/settings/photos", "Website photos"],
+      ["/admin/settings/bank", "Bank accounts"], ["/admin/settings/food-menu", "Food menu"], ["/admin/settings/website", "Website content"], ["/admin/settings/photos", "Website photos"],
     ] : []),
     ...(has("STAFF") ? [["/admin/settings/staff", "Staff"], ["/admin/settings/admin-types", "Admin types"]] : []),
     ...(has("BOOKINGS_APPROVE") ? [["/admin/settings/messages", "SMS & email"]] : []),

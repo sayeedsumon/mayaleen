@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Banner, Card, Chip, Icon, Progress, StatusChip } from "@/components/ui";
 import { fmtDate, fmtDateLong, fmtDateTime, maskId, SOURCE_LABEL, tk } from "@/lib/format";
 import { requireUser } from "@/server/auth/current-user";
-import { can } from "@/server/auth/permissions";
+import { can, isSuperAdmin } from "@/server/auth/permissions";
 import { decryptField } from "@/server/crypto";
 import { prisma } from "@/server/db";
 import { bookingDetail } from "@/server/queries";
@@ -11,6 +11,9 @@ import { toDhakaLocal } from "../../../_lib/form";
 import * as B from "../../../_actions/booking";
 import { manualPaymentAction, refundAction, verifyPaymentAction } from "../../../_actions/money";
 import { DeleteButton } from "../../../_lib/delete-button";
+import { WhatsAppShare } from "../../../_lib/whatsapp-share";
+import { extraGuestsAction, foodStatusAction } from "../../../_actions/kitchen";
+import { ORDERABLE, extrasFor, foodSummaryText } from "@/server/kitchen-service";
 
 const CHANGEABLE = ["PENDING_APPROVAL", "AWAITING_PAYMENT", "CONFIRMED_BALANCE_DUE", "CONFIRMED_PAID"];
 const OPEN = ["PENDING_APPROVAL", "AWAITING_PAYMENT", "PAYMENT_SUBMITTED", "CONFIRMED_BALANCE_DUE", "CONFIRMED_PAID"];
@@ -37,6 +40,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const edit = can(user, "BOOKINGS_CREATE");
   const del = can(user, "DELETE");
   const contacts = can(user, "CALENDAR");
+  const foodOk = can(user, "FOOD_ORDER");
+  const extras = await extrasFor(id);
+  const foodText = extras.orders.length ? await foodSummaryText(id) : "";
   const inv = b.invoices[0];
   const s = b.status;
   const bands = await prisma.ageBand.findMany({ orderBy: { minAge: "desc" } });
@@ -166,7 +172,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
                 <form action={manualPaymentAction} className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   <input type="hidden" name="bookingId" value={b.id} /><input type="hidden" name="back" value={here} />
                   <label className="label">Amount<input name="amount" required inputMode="numeric" defaultValue={b.outstanding || ""} className="input" /></label>
-                  <label className="label">Txn / bank ref<input name="txnId" className="input" /></label>
+                  <label className="label">Paid by<select name="method" defaultValue="BANK" className="input"><option value="BANK">Bank transfer</option><option value="CASH">Cash</option><option value="BKASH">bKash</option><option value="NAGAD">Nagad</option></select></label>
+                  <label className="label">Txn / ref<input name="txnId" className="input" /></label>
                   <label className="label">Sender<input name="sender" className="input" /></label>
                   <label className="label">Sent at<input name="transferAt" type="datetime-local" className="input" /></label>
                   <button className="btn col-span-2 sm:col-span-1">Record &amp; verify</button>
@@ -200,6 +207,53 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               ))}
             </div>
             {children > 0 && <p className="mt-2 text-xs text-ink-muted">Children do not need an NID.</p>}
+            {edit && !closed && s !== "COMPLETED" && (
+              <details className="mt-3 border-t border-hair pt-3">
+                <summary className="cursor-pointer text-sm font-semibold text-lake">+ Add extra guests</summary>
+                <form action={extraGuestsAction.bind(null, b.id)} className="mt-2 grid grid-cols-2 items-end gap-2.5 sm:grid-cols-4">
+                  <label className="label">How many<input name="count" inputMode="numeric" defaultValue={1} required className="input" /></label>
+                  <label className="label">Age group<select name="band" className="input">{bands.map((x) => <option key={x.id}>{x.name}</option>)}</select></label>
+                  {money && <label className="label">Charge per guest (Tk)<input name="price" inputMode="numeric" defaultValue={0} className="input" /></label>}
+                  <button className="btn-ghost">Add guests</button>
+                  <p className="col-span-2 text-xs text-ink-muted sm:col-span-4">No limit on numbers. Any charge is added to the bill as an extra and shows at check-out.</p>
+                </form>
+              </details>
+            )}
+          </Card>
+
+          <Card title="Food & extras" action={money && extras.total > 0 ? <span className="text-sm font-semibold">{tk(extras.total)}</span> : undefined}>
+            <div className="flex flex-col">
+              {extras.orders.map((o) => (
+                <div key={o.id} className="flex flex-col gap-1.5 border-b border-hair py-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Chip tone={o.status === "SERVED" ? "leaf" : o.status === "CANCELLED" ? "rose" : o.status === "PREPARING" ? "sky" : "amber"}>{o.status.toLowerCase()}</Chip>
+                    <span className="min-w-[200px] flex-1 text-sm">{o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")}</span>
+                    {money && <span className="tabnum text-sm font-semibold">{tk(o.lines.reduce((n, l) => n + l.qty * l.unitPrice, 0))}</span>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                    <span>by {o.createdByName} · {fmtDateTime(o.createdAt)}{o.serveAt ? ` · serve ${fmtDateTime(o.serveAt)}` : ""}{o.note ? ` · ${o.note}` : ""}</span>
+                    {foodOk && ["NEW", "PREPARING"].includes(o.status) && <a href={`${here}/food?order=${o.id}`} className="font-semibold">Change</a>}
+                    {foodOk && ["NEW", "PREPARING"].includes(o.status) && (
+                      <form action={foodStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="CANCELLED" /><input type="hidden" name="back" value={here} /><button className="font-semibold text-rose-ink underline">Cancel</button></form>
+                    )}
+                    {del && <DeleteButton entity="FoodOrder" id={o.id} what="this food order" back={here} after={here} small />}
+                  </div>
+                </div>
+              ))}
+              {extras.charges.map((c) => (
+                <div key={c.id} className="flex flex-wrap items-center gap-2 border-b border-hair py-2.5 text-sm">
+                  <span className="min-w-[200px] flex-1">{c.qty} × {c.label} <span className="text-xs text-ink-muted">· by {c.createdByName}</span></span>
+                  {money && <span className="tabnum font-semibold">{tk(c.qty * c.unitPrice)}</span>}
+                </div>
+              ))}
+              {extras.orders.length === 0 && extras.charges.length === 0 && <p className="py-2 text-sm text-ink-muted">No food orders or extras yet.</p>}
+            </div>
+            <div className="mt-3 flex flex-wrap items-start gap-2">
+              {foodOk && ORDERABLE.includes(s) && <a href={`${here}/food`} className="btn btn-sm">Order food</a>}
+              {can(user, "BOARDING") && s === "CHECKED_IN" && <a href={`${here}/checkout`} className="btn-ghost btn-sm">Check out & final bill</a>}
+              {isSuperAdmin(user) && extras.orders.length > 0 && <WhatsAppShare text={foodText} label="Send food update on WhatsApp" />}
+            </div>
+            {foodOk && !ORDERABLE.includes(s) && !closed && s !== "COMPLETED" && <p className="mt-2 text-xs text-ink-muted">Food can be ordered once the booking is confirmed.</p>}
           </Card>
         </div>
 
@@ -330,7 +384,7 @@ function NextStep({ b, manage, here, bound }: {
         <a href={`/admin/boarding?date=${b.tripDate.toISOString().slice(0, 10)}&booking=${b.id}`} className={light}>Open check-in</a>);
     case "CHECKED_IN":
       return shell("On board", `Checked in ${fmtDateTime(b.checkedInAt)}. Check-out is at 11:00 the next day.`,
-        <a href={`/admin/boarding?date=${new Date(b.tripDate.getTime() + 86_400_000).toISOString().slice(0, 10)}`} className={light}>Go to check-out</a>);
+        <a href={`/admin/bookings/${b.id}/checkout`} className={light}>Go to check-out</a>);
     case "COMPLETED":
       return shell("Trip completed", `Checked out ${fmtDateTime(b.checkedOutAt)}.`);
     default:

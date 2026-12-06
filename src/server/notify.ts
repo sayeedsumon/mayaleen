@@ -176,4 +176,14 @@ export async function sendReminders(now = new Date()) {
   return { paymentReminders: pay.length, balanceReminders: bal.length, dayBefore: dayBefore.length, thanks: thanks.length };
 }
 
+/** One-off SMS to a staff member (e.g. a new kitchen order). Never throws. */
+export async function sendStaffSms(to: string, body: string) {
+  try {
+    const m = await queue({ event: `STAFF:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`, channel: "SMS", to, body: body.slice(0, 600) });
+    if (m) await deliver(m.id);
+  } catch (e) {
+    console.error("staff SMS failed", e);
+  }
+}
+
 export const CHANNELS: Channel[] = ["SMS", "EMAIL"];
