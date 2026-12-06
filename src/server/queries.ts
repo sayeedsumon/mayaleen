@@ -444,57 +444,6 @@ export async function guestDetail(id: string) {
 
 // ---------- Reports (FR-A26) ----------
 
-export async function reports(month: string) {
-  const first = `${month}-01`;
-  const d = new Date(`${first}T00:00:00Z`);
-  const last = addDays(iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))), -1);
-  const [bookings, cabins, cfg] = await Promise.all([
-    prisma.booking.findMany({
-      where: { tripDate: { gte: dbDate(first), lte: dbDate(last) }, status: { notIn: ["REJECTED", "EXPIRED"] } },
-      include: { leadGuest: true, guests: true, nights: true, ...latestInvoice },
-    }),
-    prisma.cabin.count({ where: { active: true } }),
-    loadPricingConfig(prisma),
-  ]);
-  const paid = await paidByBooking(bookings.map((b) => b.id));
-  const live = bookings.filter((b) => b.status !== "CANCELLED" && b.status !== "NO_SHOW");
-  const invoiced = live.filter((b) => b.invoices[0]);
-  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-  const invoicedTotal = sum(invoiced.map((b) => b.invoices[0].total));
-  const collected = sum(bookings.map((b) => paid.get(b.id) ?? 0));
-  const nightsInMonth = Math.round((Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86_400_000) + 1;
-  const perNight = Array.from({ length: nightsInMonth }, (_, i) => {
-    const date = addDays(first, i);
-    const day = live.filter((b) => iso(b.tripDate) === date);
-    return {
-      date,
-      full: day.some((b) => b.type === "FULL_BOAT"),
-      confirmed: sum(day.filter((b) => b.status !== "PENDING_APPROVAL").map((b) => b.nights.length)),
-      pending: sum(day.filter((b) => b.status === "PENDING_APPROVAL").map((b) => b.nights.length)),
-    };
-  });
-  const cabinNights = sum(live.map((b) => b.nights.length));
-  const byDayType: Record<string, number> = { FRIDAY: 0, THU_SAT: 0, SUN_WED: 0, HOLIDAY: 0 };
-  const byPackage: Record<string, number> = { SHARED: 0, FULL_BOAT: 0 };
-  const bySource: Record<string, number> = {};
-  for (const b of invoiced) {
-    byDayType[dayTypeOf(iso(b.tripDate), cfg.holidays)] += b.invoices[0].total;
-    byPackage[b.type] += b.invoices[0].total;
-  }
-  for (const b of live) bySource[b.source] = (bySource[b.source] ?? 0) + 1;
-  const owed = invoiced
-    .map((b) => ({ b, due: b.invoices[0].total - (paid.get(b.id) ?? 0) }))
-    .filter((x) => x.due > 0)
-    .sort((a, b) => (a.b.paymentDueAt ?? a.b.balanceDueAt ?? a.b.tripDate).getTime() - (b.b.paymentDueAt ?? b.b.balanceDueAt ?? b.b.tripDate).getTime());
-  return {
-    month, invoicedTotal, invoicedCount: invoiced.length, collected, outstanding: invoicedTotal - collected,
-    cabinNights, capacity: cabins * nightsInMonth, guests: sum(live.map((b) => b.guests.length)),
-    perNight, byDayType, byPackage, bySource, owed, cabins, sourceTotal: live.length,
-    unpaidCount: owed.filter((o) => (paid.get(o.b.id) ?? 0) === 0).length,
-    balanceCount: owed.filter((o) => (paid.get(o.b.id) ?? 0) > 0).length,
-  };
-}
-
 // ---------- Public website (no guest details leave the server) ----------
 
 export async function publicMonth(month: string) {

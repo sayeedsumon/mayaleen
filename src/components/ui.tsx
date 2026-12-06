@@ -68,7 +68,7 @@ export function Stat({ label, value, note, tone = "plain", href }: {
   const body = (
     <>
       <span className={`text-[13px] font-semibold ${tone === "lake" ? "text-[#D4E6E2]" : "text-ink-muted"}`}>{label}</span>
-      <span className="font-display text-[32px] font-semibold leading-none">{value}</span>
+      <span className="whitespace-nowrap font-display text-[24px] font-semibold leading-none sm:text-[32px]">{value}</span>
       {note && <span className={`text-xs ${tone === "lake" ? "text-[#D4E6E2]" : "text-ink-2"}`}>{note}</span>}
     </>
   );
