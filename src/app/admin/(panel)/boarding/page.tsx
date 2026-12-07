@@ -88,7 +88,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
                       {b.status === "CHECKED_IN" ? <Chip tone="lake">Checked in</Chip> : b.outstanding > 0 ? <Chip tone="amber">{money ? `${tk(b.outstanding)} due` : "Payment due"}</Chip> : <Chip tone="leaf">Paid</Chip>}
                     </span>
                     <span className="text-[13px] text-ink-2">{b.reference} · {b.type === "FULL_BOAT" ? "Full Boat" : b.nights.map((n) => n.cabin.name).join(", ")} · {plural(b.guests.length, "guest")}</span>
-                    <span className={`text-xs font-semibold ${b.idsRecorded >= b.adults ? "text-leaf-ink" : "text-amber-ink"}`}>{b.idsRecorded} of {b.adults} NIDs recorded</span>
+                    <span className={`text-xs font-semibold ${b.idsRecorded >= 1 ? "text-leaf-ink" : "text-amber-ink"}`}>{b.idsRecorded} of {b.adults} NIDs recorded</span>
                   </a>
                 );
               })}

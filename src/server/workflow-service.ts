@@ -362,7 +362,7 @@ async function _checkIn(
     await tx.bookingGuest.deleteMany({ where: { bookingId, ageBandName: { in: adultBands } } });
     await tx.bookingGuest.createMany({
       data: adults.map((a, i) => ({
-        bookingId, name: a.name, nidOrPassport: encryptField(a.nidOrPassport.trim()), cabinName: a.cabin || null,
+        bookingId, name: a.name, nidOrPassport: a.nidOrPassport?.trim() ? encryptField(a.nidOrPassport.trim()) : null, cabinName: a.cabin || null,
         ageBandName: adultBands[0] ?? "Adult", isLead: i === 0,
       })),
     });
@@ -542,9 +542,10 @@ async function afterPayment(bookingId: string) {
  * Turns a just-created booking on a past date into a completed trip: invoice issued, the amount
  * already received recorded as verified, checked in and out on the trip dates. Sends no messages.
  */
-export async function recordPastBooking(bookingId: string, actor: string, opts: { paid: number; reference?: string }, now = new Date()) {
+/** A trip that already happened: no invoice to the guest, no SMS, no check-in. Saved straight as completed. */
+export async function recordPastBooking(bookingId: string, actor: string, opts: { paid: number; reference?: string; method?: string }, now = new Date()) {
   await _approveBooking(bookingId, actor, { paymentOption: "FULL", now });
-  if (opts.paid > 0) await _recordManualPayment(bookingId, { amount: opts.paid, txnId: opts.reference || undefined }, actor, now);
+  if (opts.paid > 0) await _recordManualPayment(bookingId, { amount: opts.paid, txnId: opts.reference || undefined, method: opts.method || "CASH" }, actor, now);
   return prisma.$transaction(async (tx) => {
     const b = await lockBooking(tx, bookingId);
     const trip = iso(b.tripDate);

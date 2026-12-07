@@ -99,9 +99,10 @@ export function assertCanCheckIn(status: BookingStatus, balanceOutstanding: numb
 }
 
 /** BR-16: every adult needs NID/passport at check-in. */
+/** Check-in needs the primary guest's (first adult's) NID or passport; other adults' IDs are optional. */
 export function assertAdultIds(adults: { nidOrPassport?: string | null }[]): void {
-  if (adults.length === 0 || adults.some((a) => !a.nidOrPassport?.trim())) {
-    throw new RuleError("NID_REQUIRED", "NID or passport required for every adult");
+  if (adults.length === 0 || !adults[0].nidOrPassport?.trim()) {
+    throw new RuleError("NID_REQUIRED", "The primary guest's NID or passport is required");
   }
 }
 

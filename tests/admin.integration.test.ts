@@ -86,11 +86,11 @@ describe("past-date bookings", () => {
     const b = await createBooking({
       type: "FULL_BOAT", tripDate: "2026-11-10", channel: "STAFF_PAST", source: "PHONE", lead, guests: adults(6), foodGuests: [], now: NOW, actorId: owner.id,
     });
-    await wf.recordPastBooking(b.id, owner.id, { paid: 55000, reference: "cash" }, NOW);
+    await wf.recordPastBooking(b.id, owner.id, { paid: 55000, reference: "receipt 12", method: "BKASH" }, NOW);
     const bk = await prisma.booking.findUniqueOrThrow({ where: { id: b.id }, include: { invoices: { include: { payments: true } } } });
     expect(bk.status).toBe("COMPLETED");
     expect(bk.checkedInAt!.toISOString()).toBe("2026-11-10T07:00:00.000Z");
-    expect(bk.invoices[0].payments[0]).toMatchObject({ amountReceived: 55000, status: "VERIFIED" });
+    expect(bk.invoices[0].payments[0]).toMatchObject({ amountReceived: 55000, status: "VERIFIED", method: "BKASH" });
     expect(await prisma.message.count({ where: { bookingId: b.id } })).toBe(0);
   });
   it("normal staff bookings still refuse past dates", async () => {

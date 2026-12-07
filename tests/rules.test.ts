@@ -127,8 +127,10 @@ describe("lifecycle (§8, BR-10..13)", () => {
     expect(code(() => assertCanCheckIn("CONFIRMED_PAID", 100))).toBe("BALANCE_DUE");
     expect(code(() => assertCanCheckIn("CONFIRMED_PAID", 0))).toBe("OK");
   });
-  it("every adult needs an ID (BR-16)", () => {
-    expect(code(() => assertAdultIds([{ nidOrPassport: "123" }, { nidOrPassport: "" }]))).toBe("NID_REQUIRED");
+  it("the primary guest needs an ID; other adults' IDs are optional (BR-16)", () => {
+    expect(code(() => assertAdultIds([{ nidOrPassport: "" }, { nidOrPassport: "123" }]))).toBe("NID_REQUIRED");
+    expect(code(() => assertAdultIds([]))).toBe("NID_REQUIRED");
+    expect(code(() => assertAdultIds([{ nidOrPassport: "123" }, { nidOrPassport: "" }]))).toBe("OK");
     expect(code(() => assertAdultIds([{ nidOrPassport: "123" }]))).toBe("OK");
   });
   it("reference format", () => expect(makeReference("2026-12-04", 7)).toBe("MYL-261204-07"));

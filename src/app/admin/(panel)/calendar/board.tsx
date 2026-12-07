@@ -350,7 +350,7 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
                   <span className="text-sm font-semibold">Total</span>
                   <span className="tabnum font-display text-2xl font-semibold">{tk(total)}</span>
                 </div>
-                <div className="text-xs text-ink-muted">Advance {cfg.settings.advancePct}% now: {tk(advance.dueNow)}. Balance due {cfg.settings.balanceLeadHours} h before boarding.</div>
+                {!recordPast && <div className="text-xs text-ink-muted">Advance {cfg.settings.advancePct}% now: {tk(advance.dueNow)}. Balance due {cfg.settings.balanceLeadHours} h before boarding.</div>}
               </div>
 
               {canManage && (
@@ -384,7 +384,8 @@ export function CalendarBoard({ data, today, initialDay, initialCabins, prevMont
                 {recordPast ? (
                   <>
                     <label className="label">Amount already received (Tk)<input key={`paid-${total}`} name="pastPaid" inputMode="numeric" defaultValue={total} className="input h-[42px]" /></label>
-                    <label className="label">Payment reference (optional)<input name="pastRef" className="input h-[42px]" placeholder="Txn ID, cash…" /></label>
+                    <label className="label">Paid by<select name="pastMethod" defaultValue="CASH" className="input h-[42px]"><option value="CASH">Cash</option><option value="BKASH">bKash</option><option value="NAGAD">Nagad</option><option value="BANK">Bank transfer</option></select></label>
+                    <label className="label col-span-2">Payment reference (optional)<input name="pastRef" className="input h-[42px]" placeholder="Txn ID, receipt no…" /></label>
                   </>
                 ) : (
                   <label className="label">Payment<select name="paymentOption" className="input h-[42px]"><option value="ADVANCE">Advance {cfg.settings.advancePct}%</option><option value="FULL">Full payment</option></select></label>

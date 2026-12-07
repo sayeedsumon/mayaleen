@@ -61,9 +61,10 @@ describe("payment flow (BR-12, BR-13)", () => {
     expect(await status(b.id)).toBe("CONFIRMED_PAID");
 
     await expect(wf.checkIn(b.id, "desk", [{ name: "A", nidOrPassport: "" }])).rejects.toMatchObject({ code: "NID_REQUIRED" });
-    await wf.checkIn(b.id, "desk", Array.from({ length: 8 }, (_, i) => ({ name: `G${i}`, nidOrPassport: `NID${i}` })));
+    // Only the primary guest's NID is required; the rest may be left empty.
+    await wf.checkIn(b.id, "desk", Array.from({ length: 8 }, (_, i) => ({ name: `G${i}`, nidOrPassport: i < 3 ? `NID${i}` : "" })));
     expect(await status(b.id)).toBe("CHECKED_IN");
-    expect(await prisma.bookingGuest.count({ where: { bookingId: b.id, nidOrPassport: { not: null } } })).toBe(8);
+    expect(await prisma.bookingGuest.count({ where: { bookingId: b.id, nidOrPassport: { not: null } } })).toBe(3);
     await wf.checkOut(b.id, "desk", "All fine");
     expect(await status(b.id)).toBe("COMPLETED");
   });

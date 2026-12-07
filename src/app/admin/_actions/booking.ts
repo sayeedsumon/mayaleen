@@ -55,7 +55,7 @@ export async function createBookingAction(form: FormData) {
     });
     id = b.id;
     if (past) {
-      await wf.recordPastBooking(id, user.id, { paid: Math.max(0, Math.round(Number(str(form, "pastPaid")) || 0)), reference: str(form, "pastRef") });
+      await wf.recordPastBooking(id, user.id, { paid: Math.max(0, Math.round(Number(str(form, "pastPaid")) || 0)), reference: str(form, "pastRef"), method: str(form, "pastMethod") });
       okMsg = "Past trip recorded as completed. No messages were sent.";
     } else if (p.approve) {
       if (!can(user, "BOOKINGS_APPROVE")) throw new RuleError("NO_PERMISSION", "Only a manager can approve");
