@@ -28,6 +28,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     ...(show("KITCHEN") ? [{ href: "/admin/kitchen", label: "Kitchen", icon: "list", badge: openOrders, tone: "sky" as const }] : []),
     ...(show("VIEW_MONEY") ? [{ href: "/admin/invoices", label: "Invoices", icon: "invoice" }] : []),
     ...(show("PAYMENTS") ? [{ href: "/admin/payments", label: "Payments", icon: "money", badge: counts.proofs, tone: "sky" as const }] : []),
+    ...(show("EXPENSES") ? [{ href: "/admin/expenses", label: "Expenses", icon: "wallet" }] : []),
     ...(show("CALENDAR") ? [{ href: "/admin/guests", label: "Guests", icon: "guests" }] : []),
     ...(show("REPORTS") ? [{ href: "/admin/reports", label: "Reports", icon: "chart" }] : []),
     { href: "/admin/settings", label: "Settings", icon: "gear" },

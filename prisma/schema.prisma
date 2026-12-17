@@ -525,3 +525,33 @@ model GuestDocument {
 
   @@index([bookingId])
 }
+
+/// What money is spent on (Bazar, Electricity, Cleaning…). Hidden heads stay on old expenses.
+model ExpenseHead {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  active    Boolean   @default(true)
+  sort      Int       @default(0)
+  createdAt DateTime  @default(now())
+  expenses  Expense[]
+}
+
+/// Money paid out, under an expense head.
+model Expense {
+  id            String      @id @default(cuid())
+  headId        String
+  head          ExpenseHead @relation(fields: [headId], references: [id])
+  date          DateTime    @db.Date
+  amount        Int
+  /// CASH, BKASH, NAGAD, BANK
+  method        String      @default("CASH")
+  paidTo        String?
+  note          String?
+  createdBy     String
+  createdByName String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([date])
+  @@index([headId])
+}

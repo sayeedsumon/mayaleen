@@ -8,7 +8,8 @@ export const CAPABILITIES = [
   { id: "BOOKINGS_PAST", group: "Bookings", label: "Add bookings on past dates" },
   { id: "BOOKINGS_APPROVE", group: "Bookings", label: "Approve or reject requests, send and edit invoices, cancel, give discounts" },
   { id: "PAYMENTS", group: "Money", label: "Verify payments, record payments and refunds" },
-  { id: "VIEW_MONEY", group: "Money", label: "See prices, invoices and payments" },
+  { id: "VIEW_MONEY", group: "Money", label: "See prices, invoices and payments (and everyone's expenses)" },
+  { id: "EXPENSES", group: "Money", label: "Add expenses and expense heads (Bazar, Electricity…)" },
   { id: "BOARDING", group: "On board", label: "Check guests in and out, see the manifest and NIDs" },
   { id: "FOOD_ORDER", group: "On board", label: "Order extra food for a booking" },
   { id: "KITCHEN", group: "On board", label: "Receive food orders and mark them served" },
@@ -27,9 +28,9 @@ export const BUILT_IN_ROLES: { id: string; key: string; name: string; descriptio
   { id: "role_super", key: "SUPER_ADMIN", name: "Super Admin", description: "Everything, including settings, staff, the change log and deleting.", capabilities: ALL_CAPS },
   {
     id: "role_admin", key: "ADMIN", name: "Regular Admin", description: "Bookings, approvals, invoices, payments, food orders and boarding.",
-    capabilities: ["CALENDAR", "BOOKINGS_CREATE", "BOOKINGS_PAST", "BOOKINGS_APPROVE", "PAYMENTS", "VIEW_MONEY", "BOARDING", "FOOD_ORDER", "KITCHEN"],
+    capabilities: ["CALENDAR", "BOOKINGS_CREATE", "BOOKINGS_PAST", "BOOKINGS_APPROVE", "PAYMENTS", "VIEW_MONEY", "BOARDING", "FOOD_ORDER", "KITCHEN", "EXPENSES"],
   },
-  { id: "role_manager", key: "BOOKING_MANAGER", name: "Booking Manager", description: "Check-in, check-out and the kitchen.", capabilities: ["BOARDING", "KITCHEN"] },
+  { id: "role_manager", key: "BOOKING_MANAGER", name: "Booking Manager", description: "Check-in, check-out, the kitchen and expenses.", capabilities: ["BOARDING", "KITCHEN", "EXPENSES"] },
 ];
 
 export type RoleLike = { adminRole: { key: string | null; capabilities: string[] } };

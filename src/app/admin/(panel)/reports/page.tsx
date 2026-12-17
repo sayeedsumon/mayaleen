@@ -116,8 +116,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </div>
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer font-semibold text-lake-dark">See the numbers</summary>
-          <div className="mt-2"><Table head={["Month", "Trips", "Guests", "Booked", "Received"]} right={[1, 2, 3, 4]}
-            rows={trend.map((m) => [`${MONTHS[Number(m.month.slice(5)) - 1]} ${m.month.slice(0, 4)}`, m.trips, m.guests, tk(m.booked), tk(m.collected)])} /></div>
+          <div className="mt-2"><Table head={["Month", "Trips", "Guests", "Booked", "Received", "Expenses", "Profit"]} right={[1, 2, 3, 4, 5, 6]}
+            rows={trend.map((m) => [`${MONTHS[Number(m.month.slice(5)) - 1]} ${m.month.slice(0, 4)}`, m.trips, m.guests, tk(m.booked), tk(m.collected), tk(m.expenses), `${m.collected - m.expenses < 0 ? "− " : ""}${tk(Math.abs(m.collected - m.expenses))}`])} /></div>
         </details>
       </Card>
 
@@ -164,6 +164,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Card title="Booking requests">
           <Bars rows={Object.entries(r.counts.statusCount).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: STATUS[k]?.label ?? k, value: v, text: `${v} · ${pct(v, r.counts.requests)}` }))} />
           <p className="mt-3 text-xs text-ink-muted">Booked on average {r.averages.leadDays} days ahead.</p>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Card title="Profit" action={<a href={`/admin/expenses?${q}`} className="text-[13px] font-semibold">See expenses</a>}>
+          <Line label="Received from guests" value={tk(r.money.net)} />
+          <Line label="Expenses" value={r.expenses.total ? `− ${tk(r.expenses.total)}` : tk(0)} />
+          <Line strong label="Profit" value={`${r.money.net - r.expenses.total < 0 ? "− " : ""}${tk(Math.abs(r.money.net - r.expenses.total))}`} />
+          <p className="mt-2 text-xs text-ink-muted">Received counts payments for trips in these dates. Expenses count by the date they were paid ({plural(r.expenses.count, "expense")}).</p>
+        </Card>
+        <Card title="Expenses by head">
+          <Bars tone="bg-[#C2703D]" rows={r.expenses.byHead.map(([k, v]) => ({ label: k, value: v, text: `${tk(v)} · ${pct(v, r.expenses.total)}` }))} />
         </Card>
       </div>
 

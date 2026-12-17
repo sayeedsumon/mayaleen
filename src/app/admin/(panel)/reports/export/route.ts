@@ -49,6 +49,8 @@ export async function GET(req: Request) {
       ["Booked (approved trips)", r.money.booked], ["  Packages", r.money.packages], ["  Food", r.money.food], ["  Other extras", r.money.charges],
       ["Collected", r.money.collected], ["Refunded", r.money.refunds], ["Net received", r.money.net], ["Still due", r.money.outstanding], ["Waiting for approval", r.money.pipeline],
       ...Object.entries(r.money.byMethod).map(([k, v]) => [`Paid by ${METHOD[k] ?? k}`, v]),
+      ["Expenses", r.expenses.total], ["Profit (net received − expenses)", r.money.net - r.expenses.total],
+      ...r.expenses.byHead.map(([k, v]) => [`  Expense: ${k}`, v]),
       [],
       ["Bookings", "Count"],
       ["Requests", r.counts.requests], ["Approved", r.counts.approved], ["Waiting for approval", r.counts.pending], ["Cancelled", r.counts.cancelled],
@@ -67,7 +69,7 @@ export async function GET(req: Request) {
       [],
       ["By weekday", "Trips", "Guests", "Occupancy %", "Booked (Tk)"], ...r.byWeekday.map((w) => [w.name, w.trips, w.guests, w.occupancy, w.value]),
       [],
-      ["Month", "Trips", "Guests", "Booked (Tk)", "Collected (Tk)"], ...trend.map((m) => [m.month, m.trips, m.guests, m.booked, m.collected]),
+      ["Month", "Trips", "Guests", "Booked (Tk)", "Collected (Tk)", "Expenses (Tk)", "Profit (Tk)"], ...trend.map((m) => [m.month, m.trips, m.guests, m.booked, m.collected, m.expenses, m.collected - m.expenses]),
     ]);
   }
   const name = `mayaleen-${section}-${from}-to-${to}.csv`;

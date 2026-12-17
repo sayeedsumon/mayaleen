@@ -58,6 +58,10 @@ async function main() {
       create: { id: r.id, key: r.key, name: r.name, description: r.description, capabilities: r.capabilities },
     });
   }
+  // Starter expense heads.
+  for (const [id, name, sort] of [["exh_bazar", "Bazar", 1], ["exh_light", "Electricity (Light)", 2], ["exh_clean", "Cleaning", 3], ["exh_fuel", "Fuel", 4], ["exh_salary", "Staff salary", 5], ["exh_repair", "Repairs & maintenance", 6], ["exh_other", "Other", 99]] as const) {
+    await prisma.expenseHead.upsert({ where: { id }, update: {}, create: { id, name, sort } });
+  }
   // First admin (Super Admin). Set ADMIN_PASSWORD in production; the dev default is for local use only.
   if ((await prisma.user.count()) === 0) {
     const pw = process.env.ADMIN_PASSWORD ?? "changeme-dev";

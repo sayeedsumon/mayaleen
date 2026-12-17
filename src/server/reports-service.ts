@@ -66,6 +66,9 @@ export async function buildReport(from: ISODate, to: ISODate) {
     loadPricingConfig(prisma),
     prisma.dateBlock.findMany({ where: { tripDate: { gte: dbDate(from), lte: dbDate(to) } }, select: { tripDate: true } }),
   ]);
+  const expenseRows = await prisma.expense.findMany({ where: { date: { gte: dbDate(from), lte: dbDate(to) } }, select: { amount: true, head: { select: { name: true } } } });
+  const expenseByHead = new Map<string, number>();
+  for (const e of expenseRows) expenseByHead.set(e.head.name, (expenseByHead.get(e.head.name) ?? 0) + e.amount);
   const ids = all.map((b) => b.id);
   const payments = ids.length
     ? await prisma.payment.findMany({
@@ -195,6 +198,10 @@ export async function buildReport(from: ISODate, to: ISODate) {
 
   return {
     from, to, days, cabins, blockedDays,
+    expenses: {
+      total: sum(expenseRows.map((e) => e.amount)), count: expenseRows.length,
+      byHead: [...expenseByHead.entries()].sort((x, y) => y[1] - x[1]),
+    },
     rows,
     money: {
       booked, collected, refunds, net: collected - refunds,
@@ -236,8 +243,10 @@ export async function monthlyTrend(to: ISODate) {
   const payments = bookings.length
     ? await prisma.payment.findMany({ where: { status: "VERIFIED", invoice: { bookingId: { in: bookings.map((b) => b.id) } } }, select: { amountReceived: true, isRefund: true, invoice: { select: { booking: { select: { tripDate: true } } } } } })
     : [];
+  const spent = await prisma.expense.findMany({ where: { date: { gte: dbDate(first), lte: dbDate(monthEnd(last)) } }, select: { date: true, amount: true } });
   return Array.from({ length: 12 }, (_, i) => {
     const m = addMonths(first, i).slice(0, 7);
+    const expenses = sum(spent.filter((e) => iso(e.date).startsWith(m)).map((e) => e.amount));
     const bs = bookings.filter((b) => iso(b.tripDate).startsWith(m));
     return {
       month: m,
@@ -245,6 +254,7 @@ export async function monthlyTrend(to: ISODate) {
       guests: sum(bs.map((b) => b._count.guests)),
       booked: sum(bs.filter((b) => b.status !== "PENDING_APPROVAL").map((b) => b.invoices[0]?.total ?? 0)),
       collected: sum(payments.filter((p) => iso(p.invoice.booking.tripDate).startsWith(m)).map((p) => (p.isRefund ? -1 : 1) * (p.amountReceived ?? 0))),
+      expenses,
     };
   });
 }

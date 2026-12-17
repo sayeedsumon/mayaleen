@@ -20,6 +20,8 @@ export const DELETABLE = {
   DateBlock: { label: "Blocked date", after: "/admin/calendar" },
   SitePhoto: { label: "Website photo", after: "/admin/settings/photos" },
   MenuItem: { label: "Menu item", after: "/admin/settings/food-menu" },
+  Expense: { label: "Expense", after: "/admin/expenses" },
+  ExpenseHead: { label: "Expense head", after: "/admin/expenses" },
   FoodOrder: { label: "Food order", after: "/admin/kitchen" },
   GuestDocument: { label: "Guest NID upload", after: "/admin/bookings" },
 } as const;
@@ -148,6 +150,17 @@ async function plan(entity: DeletableEntity, id: string, actor: string): Promise
       const m = await prisma.menuItem.findUnique({ where: { id } });
       if (!m) throw new RuleError("NOT_FOUND", "Already deleted");
       return { label: `Menu item ${m.name} (Tk ${m.price})`, snapshot: m, run: () => prisma.menuItem.delete({ where: { id } }) };
+    }
+    case "Expense": {
+      const x = await prisma.expense.findUnique({ where: { id }, include: { head: { select: { name: true } } } });
+      if (!x) throw new RuleError("NOT_FOUND", "Already deleted");
+      return { label: `Expense ${x.head.name} · Tk ${x.amount} · ${iso(x.date)}`, snapshot: { ...x, date: iso(x.date) }, run: () => prisma.expense.delete({ where: { id } }) };
+    }
+    case "ExpenseHead": {
+      const h = await prisma.expenseHead.findUnique({ where: { id }, include: { _count: { select: { expenses: true } } } });
+      if (!h) throw new RuleError("NOT_FOUND", "Already deleted");
+      if (h._count.expenses > 0) throw new RuleError("HEAD_IN_USE", `“${h.name}” has ${h._count.expenses} expenses. Hide it instead, so old expenses keep their head.`);
+      return { label: `Expense head ${h.name}`, snapshot: h, run: () => prisma.expenseHead.delete({ where: { id } }) };
     }
     case "FoodOrder": {
       const o = await prisma.foodOrder.findUnique({ where: { id }, include: { lines: true, booking: { select: { reference: true } } } });
