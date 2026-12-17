@@ -41,9 +41,16 @@ export async function paidAmount(tx: Tx, bookingId: string): Promise<number> {
 
 async function nextInvoiceNumber(tx: Tx, now: Date): Promise<string> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('invoice-number'))`;
+  // A counter that only goes up, so a number is never reused, even after invoices are deleted.
+  // It also never falls behind the highest number already issued.
   const year = toDhakaDate(now).slice(0, 4);
-  const n = await tx.invoice.count({ where: { number: { startsWith: `INV-${year}-` }, revision: 1 } });
-  return `INV-${year}-${String(n + 1).padStart(4, "0")}`;
+  const key = `invoiceSeq:${year}`;
+  const stored = Number((await tx.appSetting.findUnique({ where: { key } }))?.value) || 0;
+  const rows = await tx.invoice.findMany({ where: { number: { startsWith: `INV-${year}-` } }, select: { number: true } });
+  const highest = rows.reduce((m, r) => Math.max(m, Number(r.number.slice(-4)) || 0), 0);
+  const n = Math.max(stored, highest) + 1;
+  await tx.appSetting.upsert({ where: { key }, create: { key, value: String(n) }, update: { value: String(n) } });
+  return `INV-${year}-${String(n).padStart(4, "0")}`;
 }
 
 async function issueInvoice(
@@ -542,6 +549,19 @@ async function afterPayment(bookingId: string) {
  * Turns a just-created booking on a past date into a completed trip: invoice issued, the amount
  * already received recorded as verified, checked in and out on the trip dates. Sends no messages.
  */
+/**
+ * Removes a booking that was only just created and never finished (e.g. a past trip whose
+ * recording failed), so no half-made booking is left waiting for approval.
+ */
+export async function discardNewBooking(bookingId: string) {
+  await prisma.$transaction(async (tx) => {
+    await tx.payment.deleteMany({ where: { invoice: { bookingId } } });
+    await tx.invoice.deleteMany({ where: { bookingId } });
+    await tx.auditLog.deleteMany({ where: { entity: "Booking", entityId: bookingId } });
+    await tx.booking.delete({ where: { id: bookingId } });
+  });
+}
+
 /** A trip that already happened: no invoice to the guest, no SMS, no check-in. Saved straight as completed. */
 export async function recordPastBooking(bookingId: string, actor: string, opts: { paid: number; reference?: string; method?: string }, now = new Date()) {
   await _approveBooking(bookingId, actor, { paymentOption: "FULL", now });

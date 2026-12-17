@@ -93,6 +93,26 @@ describe("past-date bookings", () => {
     expect(bk.invoices[0].payments[0]).toMatchObject({ amountReceived: 55000, status: "VERIFIED", method: "BKASH" });
     expect(await prisma.message.count({ where: { bookingId: b.id } })).toBe(0);
   });
+  it("invoice numbers are never reused after bookings are deleted", async () => {
+    const mk = async (d: string, m: string) => {
+      const x = await createBooking({ type: "FULL_BOAT", tripDate: d, channel: "STAFF_PAST", source: "PHONE", lead: { ...lead, mobile: m }, guests: adults(4), foodGuests: [], now: NOW, actorId: owner.id });
+      await wf.recordPastBooking(x.id, owner.id, { paid: 0 }, NOW);
+      return (await prisma.invoice.findFirstOrThrow({ where: { bookingId: x.id } })).number;
+    };
+    const n1 = await mk("2026-11-01", "01711111101");
+    const n2 = await mk("2026-11-02", "01711111102");
+    const n3 = await mk("2026-11-03", "01711111103");
+    expect([n1, n2, n3]).toEqual(["INV-2026-0001", "INV-2026-0002", "INV-2026-0003"]);
+    // Delete the first booking (and its invoice): counting would give 0003 again and clash. It must get 0004.
+    for (const b of await prisma.booking.findMany({ where: { tripDate: new Date("2026-11-01") } })) await deleteRecord("Booking", b.id, owner.id, "test");
+    expect(await mk("2026-11-04", "01711111104")).toBe("INV-2026-0004");
+  });
+  it("a past trip that fails to record leaves nothing behind", async () => {
+    const b = await createBooking({ type: "FULL_BOAT", tripDate: "2026-11-12", channel: "STAFF_PAST", source: "PHONE", lead, guests: adults(4), foodGuests: [], now: NOW, actorId: owner.id });
+    await wf.discardNewBooking(b.id);
+    expect(await prisma.booking.count({ where: { id: b.id } })).toBe(0);
+    expect(await prisma.cabinNight.count({ where: { tripDate: new Date("2026-11-12") } })).toBe(0);
+  });
   it("normal staff bookings still refuse past dates", async () => {
     await expect(createBooking({ type: "FULL_BOAT", tripDate: "2026-11-10", channel: "STAFF", lead, guests: adults(6), foodGuests: [], now: NOW }))
       .rejects.toMatchObject({ code: "PAST_DATE" });

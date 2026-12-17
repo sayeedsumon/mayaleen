@@ -55,7 +55,13 @@ export async function createBookingAction(form: FormData) {
     });
     id = b.id;
     if (past) {
-      await wf.recordPastBooking(id, user.id, { paid: Math.max(0, Math.round(Number(str(form, "pastPaid")) || 0)), reference: str(form, "pastRef"), method: str(form, "pastMethod") });
+      // All or nothing: if recording fails, remove the half-made booking so it never waits for approval.
+      try {
+        await wf.recordPastBooking(id, user.id, { paid: Math.max(0, Math.round(Number(str(form, "pastPaid")) || 0)), reference: str(form, "pastRef"), method: str(form, "pastMethod") });
+      } catch (e) {
+        await wf.discardNewBooking(id).catch((x) => console.error("discard failed", x));
+        throw e;
+      }
       okMsg = "Past trip recorded as completed. No messages were sent.";
     } else if (p.approve) {
       if (!can(user, "BOOKINGS_APPROVE")) throw new RuleError("NO_PERMISSION", "Only a manager can approve");

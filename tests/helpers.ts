@@ -12,4 +12,5 @@ export async function resetBookings() {
   await prisma.bookingGuest.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.dateBlock.deleteMany();
+  await prisma.appSetting.deleteMany({ where: { key: { startsWith: "invoiceSeq:" } } });
 }
