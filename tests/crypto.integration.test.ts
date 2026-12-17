@@ -43,8 +43,8 @@ describe("NID storage", () => {
     expect(g.nid).toMatch(/^enc1:/);
     expect(decryptField(g.nid)).toBe("1990123456789");
 
-    expect((await searchBookings({ q: "1990123456789" })).total).toBe(1);
-    expect((await searchBookings({ q: "199012345" })).total).toBe(0); // no partial NID matching
+    expect((await searchBookings({ q: "1990123456789", when: "all" })).total).toBe(1);
+    expect((await searchBookings({ q: "199012345", when: "all" })).total).toBe(0); // no partial NID matching
 
     const inv = await approveBooking(b.id, "m", { paymentOption: "FULL", now: NOW });
     await recordManualPayment(b.id, { amount: inv.total }, "m", NOW);
